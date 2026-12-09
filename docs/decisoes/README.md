@@ -35,6 +35,7 @@ Um arquivo por tema; dentro de cada um, as decisões em ordem de número (que é
 - [D-113](motor-de-patente.md#d-113) · Sem "sinal de confiança" na patente: o estudo que decidiu (scripts/confianca.py)
 - [D-115](motor-de-patente.md#d-115) · Diferença mantida no tempo vale ~1 divisão a mais que o retrato: o estudo (scripts/consistencia.py)
 - [D-155](motor-de-patente.md#d-155) · Mudança de nível num período: nível no início e no fim dele, não o de hoje (`from` em `m.moves`, `movimentos`)
+- [D-227](motor-de-patente.md#d-227) · Cansaço entra na expectativa: minutos seguidos, 2,2 Elo/min (o certo nos dados), pontos e chance pela mesma conta; `scripts/cansaco.py` mede de novo
 
 ### [Escada, calibração e palpite](escada-calibracao-e-palpite.md)
 

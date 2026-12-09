@@ -83,7 +83,7 @@ inteiro para o app), depois assinatura de quadra (2), depois pagamento e comiss�
 houver volume, e contratação de jogador (seção 2) por último porque depende do grafo entre ligas
 ter densidade.
 
-## 5. Cansaço no motor de nível (a revisar com mais dados)
+## 5. Cansaço no motor de nível (feito em parte — D-227; seguir medindo)
 
 Nos dois primeiros rachas reais (29/08 e 12/09 de 2026, 26 partidas) o time que **ficou em quadra**
 por ter vencido a anterior venceu 42% das vezes contra 53% esperado pelo nível; o lado com 5 min ou
@@ -96,4 +96,12 @@ que ficou, nunca o de cada pessoa; quem rende acima disso continua ganhando por 
 gravam tudo que a medição precisa (quem estava, quanto tempo, resultado, chance de largada).
 Enquanto isso, o cansaço individual já é **leitura**: o Leão de fim do racha ([Stats](stats.md),
 D-208) mostra quem faz mais gol por hora nas partidas em que quem está em quadra já tem 50+ min nas pernas do que no resto do racha.
+
+**Feito em 2026-12-09 ([D-227](../decisoes/motor-de-patente.md#d-227)), com 274 partidas:** os minutos
+**seguidos** em quadra têm efeito comprovado (z ≈ 3) e entraram na expectativa com o valor certo
+(2,2 Elo por minuto, um terço do medido), pela média do lado, como a régua acima pedia. **Em aberto,
+a medir quando houver dados:** os minutos **totais** no racha (o dono acha que pesam também; hoje sem
+efeito separável) e a **forma do descanso** (1 min fora depois de 2 gols rápidos zera o cansaço? os
+primeiros minutos fora recuperam mais?) — as formas rápidas ainda são indistinguíveis.
+`python scripts/cansaco.py <exports>` mede tudo de novo e diz os valores.
 

@@ -1728,12 +1728,55 @@ function mudaEsc(liga,r,txt){
   recalcPartida(liga,r.m);
   openSheet(viewEditEsc(liga,r.m,r));
 }
+/* ---------- cansaço na expectativa (D-227) ----------
+   Em 274 partidas reais (dez/2026), cada minuto SEGUIDO em quadra (sem
+   descanso) que um lado tem a mais que o outro tirou ~1 ponto de % de
+   vitória (~7 Elo por minuto; z ≈ 3). Só entra o que é CERTO: o menor limite
+   inferior (2σ) entre as formas de descanso que os dados não distinguem
+   (zera, meia-vida de 0,25 a 4 min, 3 a 5 min por minuto fora) — 2,2 Elo por
+   minuto, um terço do medido. Vai na média do lado, só na expectativa:
+   quem perde cansado perde menos, quem vence cansado ganha mais. É o cansaço
+   MÉDIO de quem começa na linha, com o mesmo coeficiente para todos — quem
+   aguenta melhor que a média continua ganhando por isso. Os minutos totais
+   no racha não têm efeito separável nos dados: ficam de fora. Com mais
+   partidas, `python scripts/cansaco.py <exports>` mede de novo e diz os
+   valores a usar aqui. Nada entra sem estar comprovado nos dados.          */
+const CANS_ELO_MIN=2.2, CANS_TETO=14, CANS_REC=Infinity;   // Elo por minuto seguido (o certo, 2σ) · teto em minutos · descanso (Infinity = zera)
+/* minutos seguidos de linha de cada um no racha `sid`, com as partidas que
+   terminaram até `ate`, trecho a trecho: quem está em quadra na linha soma o
+   trecho; quem não está (banco, fila, outra partida, ou no gol) recupera:
+   `rec` > 0 = `rec` minutos por minuto fora (linear); `rec` < 0 = meia-vida
+   de |rec| minutos (os primeiros minutos fora recuperam mais); Infinity =
+   zera. O intervalo entre partidas (segundos) não conta. Qual forma vale é
+   o scripts/cansaco.py que mede.                                          */
+function seguidosNoRacha(liga,sid,ate,ignora,rec){
+  const seg={};if(!sid)return seg;
+  const R=rec===undefined?CANS_REC:rec;
+  (liga.matches||[]).filter(x=>!x.voided&&x!==ignora&&x.sessionId===sid&&x.ts<=ate).sort((a,b)=>a.ts-b.ts).forEach(x=>{
+    matchStints(liga,x).filter(st=>st.counted).forEach(st=>{
+      const p=stintPart(st),d=st.dur||0;
+      for(const id in seg)if(!p[id]||p[id].role!=='L')seg[id]=R===Infinity?0:R<0?seg[id]*Math.pow(.5,d/60000/(-R)):Math.max(0,seg[id]-R*d);
+      for(const id in p)if(p[id].role==='L')seg[id]=(seg[id]||0)+d;
+    });
+  });
+  return seg;
+}
+/* Elo a descontar de cada lado: média dos minutos seguidos de quem começa na
+   linha (goleiro fora), com teto, vezes o coeficiente                      */
+function cansacoLados(liga,sid,ate,lineups,gks,ignora){
+  if(!sid)return [0,0];
+  const seg=seguidosNoRacha(liga,sid,ate,ignora);
+  return [0,1].map(s=>{const xs=((lineups||[])[s]||[]).filter(id=>id!==(gks||[])[s]);if(!xs.length)return 0;
+    const min=xs.reduce((a,id)=>a+(seg[id]||0),0)/xs.length/60000;
+    return +(CANS_ELO_MIN*Math.min(CANS_TETO,min)).toFixed(1)});
+}
 /* ---------- rating invisível ---------- */
-function computeElo(liga,part,result,mode,weight){
+function computeElo(liga,part,result,mode,weight,cans){
   const cfg=liga.cfg,W=weight===undefined?1:weight,sum=[0,0],wsum=[0,0];
   for(const pid in part){const p=P(liga,pid);if(!p)continue;
     const {side,w}=part[pid];sum[side]+=rt(p,part[pid].role).elo*w;wsum[side]+=w;}
   const avg=[wsum[0]?sum[0]/wsum[0]:cfg.startElo,wsum[1]?sum[1]/wsum[1]:cfg.startElo];
+  if(cans){avg[0]-=cans[0]||0;avg[1]-=cans[1]||0}   // cansaço só na expectativa (D-227)
   const Ea=1/(1+Math.pow(10,(avg[1]-avg[0])/400)),E=[Ea,1-Ea];
   const Sc=Array.isArray(result)?result:result==='draw'?[.5,.5]:result===0?[1,0]:[0,1];
   const deltas={},pre={};
@@ -1804,9 +1847,12 @@ function applyMatch(liga,m){
   const gks0=(st0&&st0.gks)||m.startGks||m.gks||[null,null];
   [0,1].forEach(sd=>(ini[sd]||[]).forEach(pid=>{const p=P(liga,pid);
     if(p&&m.pre[pid]===undefined)m.pre[pid]=rt(p,gks0[sd]===pid?'G':'L').elo}));
+  /* cansaço de largada dos dois lados (D-227): vale para todos os trechos da
+     partida, e a chance no apito (chanceHist) lê o mesmo número            */
+  m.cans=cansacoLados(liga,m.sessionId,m.startedAt||m.ts,ini,gks0,m);
   for(const st of unidadesNivel(liga,m)){
     const part=st.part;
-    const r=computeElo(liga,part,st.S,m.mode,st.w);
+    const r=computeElo(liga,part,st.S,m.mode,st.w,m.cans);
     for(const pid in part){
       const p=P(liga,pid);if(!p)continue;
       const role=part[pid].role||'L',tr=rt(p,role),k=pid+role;
@@ -3959,7 +4005,9 @@ function chanceDe(liga,lv,ia,ib){
 function chanceDeLineups(liga,lv,lineups,gks){
   if(!vePat(liga))return null;
   if(!lineups[0].length||!lineups[1].length)return null;
-  return computeElo(liga,stintPart({lineups,gks:gks||[null,null]}),'draw',lv.mode).exp;
+  /* a mesma conta do motor, com o cansaço de quem vai entrar (D-227) */
+  const cans=cansacoLados(liga,lv.id,Date.now(),lineups,gks);
+  return computeElo(liga,stintPart({lineups,gks:gks||[null,null]}),'draw',lv.mode,1,cans).exp;
 }
 const pct=x=>Math.round(x*100)+'%';
 
@@ -4977,7 +5025,8 @@ function chanceHist(liga,m){
   const avg=[0,1].map(sd=>{const xs=ini[sd].map(id=>m.pre[id]).filter(x=>typeof x==='number');
     return xs.length===ini[sd].length?xs.reduce((a,b)=>a+b,0)/xs.length:null});
   if(avg[0]===null||avg[1]===null)return null;
-  const Ea=1/(1+Math.pow(10,(avg[1]-avg[0])/400));
+  const c=m.cans||[0,0];   // o cansaço de largada que o motor usou (D-227)
+  const Ea=1/(1+Math.pow(10,((avg[1]-(c[1]||0))-(avg[0]-(c[0]||0)))/400));
   return [Ea,1-Ea];
 }
 function mrow(liga,m,compact,eu){

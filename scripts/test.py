@@ -796,6 +796,35 @@ console.log('\n[21] maior seca: minutos de linha seguidos sem gol (D-225)');
   ok(!sohLinha.a||sohLinha.a.secaMax===0,'na leitura do gol não há seca');
 }
 
+console.log('\n[22] cansaço na expectativa: minutos seguidos em quadra (D-227)');
+{
+  const liga={id:'k',name:'t',cfg:defCfg(),players:[],matches:[],sessions:[],live:null};
+  const ids=['a','b','c','d','e','f','g','h','i'];ids.forEach(n=>{const p=mk(n,1500,0);p.id=n;liga.players.push(p)});
+  const MN=60000,T0=Date.UTC(2026,5,6,12);
+  /* trechos: [[lineupA,lineupB,dur min],...] em sequência a partir de `ini` */
+  const pt=(id,ini,trs,result)=>{let t=ini;const stints=trs.map(([A,B,d])=>{const st={from:t,to:t+d*MN,dur:d*MN,w:1,counted:true,lineups:[A,B],gks:[null,null],score:[0,0],result:result};t+=d*MN;return st});
+    return {id,ts:t,startedAt:ini,endedAt:t,sessionId:'r',voided:false,result,events:[],goals:[],stints,lineups:[trs[0][0],trs[0][1]],startLineups:[trs[0][0],trs[0][1]],gks:[null,null]}};
+  const m1=pt('1',T0,[[['a','b','c'],['d','e','f'],7]],0);
+  const m2=pt('2',T0+8*MN,[[['a','b','c'],['g','h','i'],4],[['a','b','d'],['g','h','i'],3]],0);   // c sai aos 4', d entra
+  liga.matches.push(m1,m2);
+  const seg=seguidosNoRacha(liga,'r',T0+60*MN),mn=x=>Math.round((x||0)/MN);
+  ok(mn(seg.a)===14&&mn(seg.b)===14,'quem ficou nas duas soma: 7+7 = 14');
+  ok(mn(seg.c)===0,'quem saiu antes do fim descansou: zera');
+  ok(mn(seg.d)===3&&mn(seg.e)===0&&mn(seg.f)===0,'quem ficou de fora zera; quem entrou no fim soma só o que jogou desde o descanso');
+  ok(mn(seg.g)===7,'quem entrou na segunda tem 7');
+  const c=cansacoLados(liga,'r',T0+60*MN,[['a','b','c'],['g','h','i']],[null,null]);
+  ok(Math.abs(c[0]-CANS_ELO_MIN*28/3)<0.11&&Math.abs(c[1]-CANS_ELO_MIN*7)<0.11,'o lado desconta a média dos minutos seguidos × coeficiente ('+c+')');
+  ok(cansacoLados(liga,'r',T0+60*MN,[['a','b'],['e','f']],[null,null])[0]===+(CANS_ELO_MIN*CANS_TETO).toFixed(1),'teto de '+CANS_TETO+' min');
+  ok(cansacoLados(liga,null,T0+60*MN,[['a'],['e']],[null,null]).join()==='0,0','partida avulsa (sem racha) não tem cansaço');
+  const part=stintPart({lineups:[['a','b'],['e','f']],gks:[null,null]});
+  const sem=computeElo(liga,part,1,'curtas',1),com=computeElo(liga,part,1,'curtas',1,[40,0]);
+  ok(com.exp[0]<sem.exp[0]&&com.deltas.a>sem.deltas.a,'o lado cansado que perde: chance menor, perde menos pontos');
+  const venc=computeElo(liga,part,0,'curtas',1,[40,0]),vSem=computeElo(liga,part,0,'curtas',1);
+  ok(venc.deltas.a>vSem.deltas.a,'o lado cansado que vence ganha mais');
+  const m3=pt('3',T0+20*MN,[[['a','b','g'],['e','f','c'],7]],1);liga.matches.push(m3);rebuildAll(liga);
+  ok(m3.cans[0]>m3.cans[1]&&m1.cans.join()==='0,0','o motor grava o cansaço de largada na partida (a primeira do racha não tem)');
+}
+
 console.log(fails?'\n*** '+fails+' FALHA(S) ***':'\nTODOS OS TESTES PASSARAM');
 process.exit(fails?1:0);
 """

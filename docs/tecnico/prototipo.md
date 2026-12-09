@@ -49,6 +49,7 @@
 - Contas por usuário e senha; assumir perfil (**Sou eu**) e papéis por conta — as ações de conta do admin valem no servidor (D-62)
 - Entrar numa liga por **código com aprovação do admin**; membros, contas e pedidos em Jogadores → Pendências (aprovar já escolhe o perfil e o cargo, D-217; cadastro novo nasce Lançador, D-216)
 - **Sequências** (maior série de vitórias, atual e recorde) nos rankings
+- **Cansaço na expectativa** (D-227): o lado com mais minutos seguidos em quadra perde 2,2 Elo por minuto na expectativa (pontos, chance mostrada e "acima do esperado"); `scripts/cansaco.py` mede de novo com os exports
 - **Maior seca** (D-225): cada trecho de 100+ min de linha seguidos sem gol de linha, encerrado ou aberto — nos gerais do racha (Mês, Ano, Sempre); a seca que segue até hoje leva "agora"; embaixo do nome, início–fim e quantos rachas (D-226)
 - **Leão de fim do racha** (D-208): gols por hora de linha no fim (partidas em que quem começa já tem, em média, 50+ min de jogo no racha) menos no resto do racha — nos gerais, no racha aberto e na faixa de posições da ficha
 - Editar nome, "costuma ir ao gol", conta e permissão pela ficha do jogador (rascunho + Salvar); **opiniões sobre o nível** de quem lança, um toque por pessoa, na ficha ou na tela "Minhas opiniões" (D-95)

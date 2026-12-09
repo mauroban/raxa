@@ -392,3 +392,60 @@ primeira mudança já é isso, sem custo).
 `cardsUmRacha`, `resumoRacha`, `A.endRacha` em `index.html` · `test.py` ([18]) ·
 [Stats §2](../produto/stats.md).
 
+
+<a id="d-227"></a>
+### D-227 · Cansaço entra na expectativa: só os minutos seguidos, e só o que é certo
+**Quando:** 2026-12-09. Revê a parte de cansaço da [D-83](#d-83) ("fica fora do rating").
+**O quê:** a expectativa de cada partida (`computeElo`) desconta da média de cada lado o
+**cansaço de largada**: a média dos minutos **seguidos** em quadra, na linha, de quem começa a
+partida (goleiro fora), com teto de 14 min, vezes **2,2 Elo por minuto**. Minutos seguidos =
+trecho a trecho dentro do racha: em quadra soma; fora de quadra (banco, fila, no gol) zera
+(`CANS_REC = Infinity`); o intervalo entre partidas não conta. A mesma conta vale para tudo: os
+pontos, a chance mostrada na pré-partida e no histórico (`chanceDeLineups`, `chanceHist`, que lê
+`m.cans`) e o "rendeu acima do esperado". Quem perde cansado perde menos; quem vence cansado ganha
+mais. É a média do lado com um coeficiente da liga — nunca por pessoa: aguentar melhor que a média
+continua sendo mérito. Partida avulsa (sem racha) não tem cansaço.
+**Por quê:** pergunta direta ("temos dados que medem o quanto o cansaço afeta?") e a régua do dono
+da liga: "não suba nada para produção que não seja baseado e comprovado com dados" e "bem
+conservador, só o que temos certeza que impacta". Medido em 274 partidas reais (Racha de sábado e
+Fut de 2ª, `scripts/cansaco.py`), contra a chance sem cansaço (o Elo de largada):
+- **minutos seguidos:** −1,11 ponto de % de vitória por minuto de diferença entre os lados
+  (±0,67, 2σ; z = 3,3) ≈ −7,7 Elo/min. Lado com 8+ min seguidos a mais: venceu 44%, esperado 57%.
+  O time que ficou (vencedor fica) venceu 47% contra 54% esperado (n = 238), igual nas duas ligas;
+- **minutos totais no racha:** sozinho −0,69 (±0,73); junto com os seguidos −0,12 (±0,83) — sem
+  efeito separável (só 11 partidas separam um do outro). Ficam de fora até o script mostrar efeito;
+- **forma do descanso** (o dono suspeitou que 1 min fora não zera e que os primeiros minutos fora
+  recuperam mais): zera, meia-vida de 0,25 a 4 min e 3–5 min recuperados por minuto fora dão
+  todos z entre 2,9 e 3,3 — os dados não distinguem (só 82 voltas à quadra depois de até 2 min
+  fora). Recuperação lenta (1 min por minuto) explica pior (z = 1,4);
+- **o coeficiente certo:** o MENOR limite inferior (|efeito| − 2σ) entre as formas que os dados
+  não distinguem da melhor (z até 0,5 abaixo): 2,2 Elo/min (na forma "3 min por minuto fora"),
+  um terço do medido. Escolher a forma errada não exagera a correção;
+- **viés por pessoa:** o cansaço não se cancela para todo mundo — quem vence mais fica mais em
+  quadra. Com 30+ partidas, o mais cansado em média carrega 2,6 min seguidos a mais que o
+  adversário (Thiago Meireles; Kadu na 2ª) e o menos, 1,2–1,9 min a menos (JPx; Pedro).
+  Correlação do viés com o nível: −0,5 (o melhor jogador aparece um pouco abaixo);
+- **simulação** (`converge.py bom 60 80 47 0,0.5,1`): corrigir 0% / 50% / 100% dá 86 / 84 / 83%
+  na patente certa no racha 40 e 82 / 79 / 78% no 60 — sem ganho de longo prazo, custo pequeno.
+  A correção entra pela justiça de cada partida e pela coerência (uma chance só no app), não por
+  convergência; por isso o coeficiente conservador;
+- **impacto no Racha de sábado** (histórico recalculado): 2 de 54 mudam de divisão — Ebert
+  Bronze 2 → 3 (+5 Elo) e João Gabriel Prata 1 → Bronze 3 (−4 Elo, colado no corte: é a
+  histerese, não o cansaço); ninguém muda 10 Elo ou mais (Thiago Meireles +9, JPx −10); a chance
+  no apito muda 2 pontos em média, 5 no máximo.
+**Para atualizar:** `python scripts/cansaco.py <exports das ligas>` refaz a medição, testa as
+formas de descanso e diz `CANS_REC` e `CANS_ELO_MIN` (a mesma regra acima) e quando os minutos
+totais ficarem significativos. Com mais partidas a margem encolhe e o coeficiente sobe sozinho em
+direção ao medido; se o efeito sumir, vai a zero. Mudou: nova D-NN e estudos.
+**Descartado:** atenuar o peso (K) das partidas com gente cansada (tira o prêmio de quem vence
+cansado; e a partida cansada não é menos previsível que as outras); metade do medido (3,35 —
+"metade" é chute; o limite inferior é o que os dados garantem); 2,7 (limite inferior só na forma
+"zera", antes de testar as outras formas de descanso); recuperação linear de 1 min por minuto
+(sugerida pela intuição, explica pior); minutos totais no motor (sem efeito separável); ajuste
+por pessoa (aguentar é mérito); cansaço só na chance mostrada (o app mostraria uma chance e
+cobraria outra).
+**Onde:** `CANS_ELO_MIN`/`CANS_TETO`/`CANS_REC`, `seguidosNoRacha`, `cansacoLados`, `computeElo`
+(parâmetro `cans`), `applyMatch` (`m.cans`), `chanceDeLineups`, `chanceHist` em `index.html` ·
+`scripts/cansaco.py` (novo) · `scripts/converge.py` (correção simulada e inclinação da escada) ·
+`scripts/test.py` ([22]) · [Patentes §4](../produto/patentes.md) ·
+[Estudos](../tecnico/estudos.md) · [Ideias futuras §5](../produto/ideias-futuras.md).

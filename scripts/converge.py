@@ -6,8 +6,11 @@ Importa computeElo/updateRank/buildTeams do index.html e roda ligas inteiras
 com habilidade verdadeira escondida, para medir quão perto o nível mostrado
 chega do nível real — por regra de atualização e por cenário de palpite.
 
-Uso:  python scripts/converge.py [bom|misto|nada] [rachas] [ligas] [cansaço]
+Uso:  python scripts/converge.py [bom|misto|nada] [rachas] [ligas] [cansaço] [correções]
   cansaço = pts que o time perde por partida seguida em quadra (até 3); 0 = sem; 50 = forte
+            (medido em 274 partidas reais, 2026-12: ~47 por partida seguida — D-227)
+  correções = lista de frações do cansaço descontadas NA EXPECTATIVA do motor, ex. 0,0.5,1
+            (até 2 partidas seguidas); com ela, só roda o motor, uma linha por fração
   bom   = todo mundo entra com palpite bom (±1 divisão)
   misto = palpites bons, mas 25% errados em uma patente inteira (e são justamente os esporádicos)
   poucos = palpites bons (±1 divisão) e só 2 de 20, assíduos, errados em uma patente inteira
@@ -37,22 +40,28 @@ js = html.split('<script>')[1].split('</script>')[0]
 core = js.split('/* @@FIM-DO-MOTOR@@')[0].replace('const save=()=>{saveUI();markDirty(S.active)}', 'const save=()=>{}')
 assert 'function kFor(liga,km,tr){' in core, 'kFor mudou de assinatura em index.html; ajuste converge.py'
 core = core.replace('function kFor(liga,km,tr){', 'let kFor=function(liga,km,tr){')
+# gancho da correção de cansaço (D-227): pontos somados à média de cada lado só na expectativa
+alvo = 'const avg=[wsum[0]?sum[0]/wsum[0]:cfg.startElo,wsum[1]?sum[1]/wsum[1]:cfg.startElo];'
+assert alvo in core, 'computeElo mudou em index.html; ajuste converge.py'
+core = core.replace(alvo, alvo + 'if(computeElo.adj){avg[0]+=computeElo.adj[0];avg[1]+=computeElo.adj[1]}')
 
 sim = r"""
 const CEN=process.argv[2]||'misto',RACHAS=parseInt(process.argv[3]||'40'),LIGAS=parseInt(process.argv[4]||'80');
 const POOL=20,PART=12,FAD=parseInt(process.argv[5]||'0');
+const CORR=process.argv[6]?process.argv[6].split(',').map(Number):null;
 const kForMotor=kFor;
 let _i=0;const nid=()=>'p'+(++_i);
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function poisson(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
 function resultado(ta,tb){const r=Math.pow(10,(ta-tb)/400),la=0.5*r/(1+r),lb=0.5/(1+r);let ga=0,gb=0;
   for(let m=0;m<7&&ga<2&&gb<2;m++){ga+=poisson(la);gb+=poisson(lb)}return ga===gb?'draw':(ga>gb?0:1)}
-const REGRAS={
+let REGRAS={
   'motor (como está no index.html)':{k:kForMotor},
   'K fixo 32 (64 nas 15 primeiras) — D-55, antigo':{k:(liga,km,tr)=>(tr.games||0)<15?64:32},
   'K fixo 16 (32 nas 15 primeiras)':{k:(liga,km,tr)=>(tr.games||0)<15?32:16},
   'TETO: reajuste em lote com todo o histórico':{k:()=>0,batch:true},
 };
+if(CORR){REGRAS={};CORR.forEach(c=>REGRAS['motor, corrige '+Math.round(c*100)+'% do cansaço']={k:kForMotor,corr:c})}
 function mk(name,elo,def){return{id:nid(),name,gk:false,L:newTrack(elo,def),G:newTrack(1500),goals:0,sessions:0,lastSession:null,owner:null,role:'lancador'};}
 function refit(liga,hist,prior,sig){
   const r={};liga.players.forEach(p=>r[p.id]=p.L.elo);const c=Math.LN10/400;
@@ -104,6 +113,8 @@ function runLiga(R){
       const res=resultado(avg(T[a])-FAD*Math.min(3,seguidas[a]),avg(T[b])-FAD*Math.min(3,seguidas[b]));
       seguidas[a]++;seguidas[b]++;
       hist.push({a:T[a].slice(),b:T[b].slice(),S:res==='draw'?.5:res===0?1:0});
+      /* correção (D-227): a expectativa desconta do lado o cansaço estimado, até 2 partidas seguidas */
+      computeElo.adj=R.corr?[-R.corr*FAD*Math.min(2,seguidas[a]),-R.corr*FAD*Math.min(2,seguidas[b])]:null;
       if(!R.batch){const c=computeElo(liga,part,res,'curtas',1);
         for(const id in part){const p=P(liga,id),tr=p.L;tr.elo+=c.deltas[id]||0;updateRank(liga,p,tr);tr.games++;}}
       else for(const id in part)P(liga,id).L.games++;
@@ -124,7 +135,12 @@ function runLiga(R){
       if(d<=1)ok++;err+=e;if(freq[p.id]<0.4){nE++;if(d<=1)okE++}
       if(ruimDe[p.id]){nR++;errR+=e;if(d<=1)okR++}
       const x=(prior[p.id]-meanP)-(truth[p.id]-meanT),y=(p.L.elo-meanE)-(truth[p.id]-meanT);sxy+=x*y;sxx+=x*x});
-    out.push({ok:ok/POOL,err:err/POOL,okE:okE/nE,okR:nR?okR/nR:1,errR:nR?errR/nR:0,gReal,gOra,sobra:sxx?sxy/sxx:0});
+    /* achatamento: inclinação do nível mostrado sobre o real (1 = escada na escala certa; <1 = achatada)
+       e erro médio dos 5 melhores de verdade (negativo = aparecem abaixo do que são)            */
+    let ax=0,axx=0;liga.players.forEach(p=>{const t=truth[p.id]-meanT;ax+=t*(p.L.elo-meanE);axx+=t*t});
+    const top=[...liga.players].sort((x,y)=>truth[y.id]-truth[x.id]).slice(0,5);
+    const topE=top.reduce((s2,p)=>s2+(p.L.elo-meanE)-(truth[p.id]-meanT),0)/5;
+    out.push({ok:ok/POOL,err:err/POOL,okE:okE/nE,okR:nR?okR/nR:1,errR:nR?errR/nR:0,gReal,gOra,sobra:sxx?sxy/sxx:0,incl:ax/axx,topE});
   }
   return out;
 }
@@ -133,10 +149,11 @@ console.log('célula = todos %±1div · erro pts · esporádicos %±1div · erra
 const MARCOS=[2,4,9,19,39,59,79,119].filter(i=>i<RACHAS);
 console.log('regra'.padEnd(50)+'| '+MARCOS.map(i=>'racha '+(i+1)).join(' | '));
 for(const nome in REGRAS){
-  const acc=Array.from({length:RACHAS},()=>({ok:0,err:0,okE:0,okR:0,errR:0,gReal:0,gOra:0,sobra:0}));
+  const acc=Array.from({length:RACHAS},()=>({ok:0,err:0,okE:0,okR:0,errR:0,gReal:0,gOra:0,sobra:0,incl:0,topE:0}));
   for(let l=0;l<LIGAS;l++){const o=runLiga(REGRAS[nome]);o.forEach((x,i)=>{for(const k in x)acc[i][k]+=x[k]})}
   const cel=i=>{const a=acc[i];return Math.round(100*a.ok/LIGAS)+'%·'+Math.round(a.err/LIGAS)+'·'+Math.round(100*a.okE/LIGAS)+'%·'+Math.round(100*a.okR/LIGAS)+'%('+Math.round(a.errR/LIGAS)+')·'+Math.round(a.gReal/LIGAS)+'('+Math.round(a.gOra/LIGAS)+')'};
   console.log(nome.padEnd(50)+'| '+MARCOS.map(cel).join(' | '));
+  console.log('   inclinação (1 = escala certa) · erro dos 5 melhores'.padEnd(50)+'| '+MARCOS.map(i=>(acc[i].incl/LIGAS).toFixed(2)+' '+(acc[i].topE/LIGAS>0?'+':'')+Math.round(acc[i].topE/LIGAS)).join(' | '));
   if(CEN!=='nada')console.log('   sobra da entrada (1 = o erro do palpite inteiro; 0 = não importa mais)'.padEnd(50)+'| '+MARCOS.map(i=>(Math.round(100*acc[i].sobra/LIGAS)+'%').padStart(4)).join(' | '));
 }
 """
