@@ -731,6 +731,7 @@ button.rk2{cursor:pointer;min-height:44px} button.rk2:active{opacity:.65}
 .rk3.top .pos{color:var(--gold)}
 .rk3 .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .rk3 .nm small{font-weight:400;color:var(--mute);font-size:11px;margin-left:6px}
+.rk3 .nm small.agora{color:var(--bad);font-weight:700}   /* seca que segue até hoje (D-225) */
 /* time da noite: o rótulo é a escalação original, então pode ocupar duas linhas */
 /* compacto: os nomes do time cabem em duas linhas de 12.5px, sem virar cartão */
 .rk3.time{align-items:start;padding:6px 0;font-size:12.5px}
@@ -2309,6 +2310,45 @@ const hora=(n,ms)=>ms>0?n/(ms/3600000):0;
 const restoDe=x=>({gols:Math.max(0,x.gols-x.fim.gols),minL:Math.max(0,x.min-x.minGk-x.fim.minL)});
 const leaoDif=x=>{const r=restoDe(x);return hora(x.fim.gols,x.fim.minL)-hora(r.gols,r.minL)};
 const ehLeao=x=>x.fim&&x.fim.minL>=FIM_MINL&&restoDe(x).minL>=FIM_MINL;
+/* Maior seca (D-225): o maior tempo DE LINHA seguido sem fazer gol, no
+   período. Conta só minuto de linha (no gol o relógio da seca para, não
+   zera) e só gol de linha a zera (gol do gol é conta de goleiro, D-110).
+   Dentro da partida o gol corta o trecho no instante em que saiu. O
+   ranking lista CADA seca de SECA_MIN ou mais — as que um gol encerrou
+   (x.secas, com a data do gol) e a que está aberta no fim do período
+   (x.seca); `secaAgora` diz se essa aberta segue até hoje.               */
+const SECA_MIN=100*60000;
+function secaPartida(liga,m,x0){
+  const sts=matchStints(liga,m),gl=sts.map(()=>({}));   // por trecho: pid -> [{off, t}]
+  (m.goals||[]).forEach(g=>{
+    if(!g.pid||g.own||roleNoGol(liga,m,g)!=='L')return;
+    let k=0;if(g.t!==undefined)sts.forEach((st,i)=>{if(st.from!==undefined&&st.from<=g.t)k=i});
+    const st=sts[k];if(!st)return;
+    const off=st.from!==undefined&&g.t!==undefined&&m.startedAt?gameTime(m,g.t)-gameTime(m,st.from):(st.dur||0);
+    (gl[k][g.pid]||(gl[k][g.pid]=[])).push({off:Math.max(0,Math.min(st.dur||0,off)),t:g.t!==undefined?g.t:m.ts});
+  });
+  sts.forEach((st,k)=>{
+    const part=stintPart(st),dur=st.counted?(st.dur||0):0;
+    const quem=new Set(Object.keys(part).filter(pid=>part[pid].role==='L').concat(Object.keys(gl[k])));
+    quem.forEach(pid=>{
+      const x=x0(pid),naLinha=part[pid]&&part[pid].role==='L';let ant=0;
+      (gl[k][pid]||[]).sort((a,b)=>a.off-b.off).forEach(g=>{
+        if(naLinha&&st.counted)x.seca+=g.off-ant;
+        x.secaMax=Math.max(x.secaMax,x.seca);
+        if(x.seca>=SECA_MIN)x.secas.push({ms:x.seca,fim:g.t});   // seca encerrada por este gol
+        x.seca=0;ant=g.off});
+      if(naLinha){x.seca+=dur-(st.counted?ant:0);x.secaMax=Math.max(x.secaMax,x.seca)}
+    });
+  });
+}
+/* gol de linha de quem, DEPOIS do período: a seca aberta no fim de um
+   período passado só está "acontecendo agora" se a pessoa não marcou desde */
+function golsDepois(liga,ate){
+  const q=new Set();
+  (liga.matches||[]).forEach(m=>{if(m.voided||m.ts<=ate)return;
+    (m.goals||[]).forEach(g=>{if(g.pid&&!g.own&&roleNoGol(liga,m,g)==='L')q.add(g.pid)})});
+  return q;
+}
 
 /* `papel` diz QUAL leitura sai: `null` tudo junto, `'L'` só o que a pessoa
    fez de linha, `'G'` só o que fez no gol. `true` continua valendo por `'L'`
@@ -2322,9 +2362,11 @@ function statsLiga(liga,periodo,papel){
      mesmo para derrotas · ultimos: últimos 5 resultados, do mais novo para o
      mais velho · sofridos: gols levados enquanto estava no gol                */
   const j=pid=>J[pid]||(J[pid]={pid,rachas:{},nR:0,jogos:0,v:0,e:0,d:0,gols:0,golsGk:0,gk:0,sofridos:0,ultimo:0,seq:0,best:0,seqD:0,bestD:0,ultimos:[],min:0,minGk:0,pm:0,over:0,
-    fim:{gols:0,minL:0}});   // gols e minutos de linha só nas partidas do fim do racha (D-208)
+    fim:{gols:0,minL:0},     // gols e minutos de linha só nas partidas do fim do racha (D-208)
+    seca:0,secaMax:0,secas:[],secaAgora:false});   // tempo de linha sem gol: o aberto, o maior e as secas encerradas (D-225)
   const par=(o,a,b)=>{const m=o[a]||(o[a]={});return m[b]||(m[b]={n:0,v:0,e:0,d:0})};
   const FIM=fimDoRacha(liga);
+  let ultTs=0;   // última partida do período: depois dela, a seca aberta pode ter acabado (D-225)
   [...(liga.matches||[])].sort((a,b)=>a.ts-b.ts).forEach(m=>{   // em ordem: sequência depende dela
     if(m.voided||!noPeriodo(m,periodo))return;
     const sid=m.sessionId||m.id,noFim=FIM.has(m.id);
@@ -2380,7 +2422,12 @@ function statsLiga(liga,periodo,papel){
     /* gols: de linha e de goleiro em contas separadas (D-110) — fazer gol do
        gol é outra façanha, e misturar inflava a artilharia de quem reveza  */
     (m.goals||[]).forEach(g=>{if(g.pid&&!g.own){if(roleNoGol(liga,m,g)==='G')j(g.pid).golsGk++;else{j(g.pid).gols++;if(noFim)j(g.pid).fim.gols++}}});
+    if(so!=='G')secaPartida(liga,m,j);   // seca é de linha (D-225)
+    ultTs=Math.max(ultTs,m.ts);
   });
+  /* a seca aberta no fim do período segue até hoje se não houve gol de linha depois (D-225) */
+  const depois=golsDepois(liga,ultTs);
+  for(const pid in J){const x=J[pid];x.secaAgora=x.seca>=SECA_MIN&&!depois.has(pid)}
   return{J,DU,PA};
 }
 /* ---------- duplas inseparáveis ----------
@@ -2487,6 +2534,11 @@ function listasRk(J,PA,minL,minR,liga){
     ritmo:base.filter(x=>minL(x)>=MIN_RITMO&&x.gols).sort((a,b)=>b.gols/minL(b)-a.gols/minL(a)||dp(a,b)),
     seq:base.filter(x=>x.best>=3).sort((a,b)=>b.best-a.best||dp(a,b)||b.v-a.v),
     seqD:base.filter(x=>x.bestD>=3).sort((a,b)=>b.bestD-a.bestD||dp(a,b)||b.d-a.d),   // pior sequência (D-202)
+    /* maior seca (D-225): cada seca de 100+ min é uma linha — as encerradas e a
+       aberta —, a mesma pessoa pode aparecer mais de uma vez; ordem pelo minuto mostrado */
+    seca:[].concat(...base.map(x=>(x.secas||[]).map(s=>({pid:x.pid,ms:s.ms,fim:s.fim,agora:false,x}))
+        .concat((x.seca||0)>=SECA_MIN?[{pid:x.pid,ms:x.seca,fim:null,agora:x.secaAgora,x}]:[])))
+      .sort((a,b)=>Math.round(b.ms/60000)-Math.round(a.ms/60000)||b.agora-a.agora||dp(a.x,b.x)),
     gk:base.filter(x=>x.minGk>=MIN_RITMO).sort((a,b)=>a.sofridos/a.minGk-b.sofridos/b.minGk||dp(a,b)||b.minGk-a.minGk),
     /* Leão de fim do racha (D-208): quanto a pessoa faz a mais por hora de
        linha nas partidas do fim (quem começa com 50+ min nas pernas) do que
@@ -2955,6 +3007,8 @@ const SICO={
   star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   bars:'<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>',
   hourglass:'<path d="M6 3h12M6 21h12M8 3v3l4 5 4-5V3M8 21v-3l4-5 4 5v3"/>',
+  /* maior seca (D-225): sol */
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16 14.3c3 .3 5.5 2.5 5.5 5.7"/>',
   swords:'<path d="M4 4l11 11M20 4L9 15M14 16l4 4M10 16l-4 4M15 15l3 3M9 15l-3 3"/>',
   smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.5 1.7 5.5 1.7 7 0M9 10h.01M15 10h.01"/>',
@@ -4441,7 +4495,7 @@ function viewStats(liga){
   const R=listasRk(J,PA,minL,minR,liga),RP=listasRk(JP,PAP,minLP,minR,liga);
   const todos=R.todos,todosP=RP.todos;
   const rkRachas=R.rachas,rkPm=R.pm,rkPct=R.pct,rkOver=R.over,rkGolsGk=R.golsGk,
-    rkMin=R.min,rkRitmo=R.ritmo,rkSeq=R.seq,rkSeqD=R.seqD,rkGk=R.gk,duplas=R.duplas,rkLeao=R.leao;
+    rkMin=R.min,rkRitmo=R.ritmo,rkSeq=R.seq,rkSeqD=R.seqD,rkGk=R.gk,duplas=R.duplas,rkLeao=R.leao,rkSeca=R.seca;
   const taxaFmt=(v,dec,suf)=>`<span class="num ${v>0?'up':v<0?'dn':''}">${(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(dec).replace('.',',')}${suf||''}</span>`;
   /* a história da pessoa no período, quebrada no passo abaixo dele (D-149):
      mês → racha a racha · ano → mês a mês · sempre → ano a ano              */
@@ -4871,6 +4925,12 @@ ${cardDest}${cardGrupos}${cardNiveis}${cardJuntos}  <div class="card">
         pres:rkSec('pres','cal','var(--lime)','Mais presenças','',rkRachas,x=>x.nR,x=>pl(x.nR,'racha'),x=>pl(x.jogos,'partida')),
         min:rkSec('min','clock','var(--coral)','Mais tempo em quadra','',rkMin,x=>x.min,x=>fmtMin(x.min),x=>Math.round(MINS(x.min)/Math.max(1,x.nR))+' min por racha'),
         ritmo:rkSec('ritmo','zap','var(--white)','Gols por hora',`de linha · ${minTxt} · 1 h`,rkRitmo,x=>x.gols/minL(x),x=>porHora(x.gols,minL(x)),x=>x.gols+' gols em '+fmtMin(minL(x))+' de linha',semPiso+', 1 h de linha e gol marcado ainda.'),
+        /* maior seca (D-225): cada seca de 100+ min de linha sem gol, as que já
+           acabaram e as abertas; a que segue até hoje leva "agora" em vermelho */
+        seca:rkSec('seca','sun','var(--bad)','Maior seca',`minutos de linha seguidos sem gol · cada seca de ${MINS(SECA_MIN)} min ou mais · ${minTxt}`,rkSeca,x=>MINS(x.ms),x=>MINS(x.ms)+' min',
+          x=>x.agora?null:x.fim?'acabou em '+new Date(x.fim).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'acabou depois do período',
+          `Ninguém passou ${MINS(SECA_MIN)} min de linha sem gol.`,
+          x=>esc(nameOf(liga,x.pid))+(x.agora?'<small class="agora">agora</small>':'')),
         gk:rkSec('gk','shield','var(--cyan)','Menos vazado',`sofridos por hora · ${minTxt} · 1 h no gol`,rkGk,x=>1/(1+x.sofridos/x.minGk),x=>porHora(x.sofridos,x.minGk),x=>fmtMin(x.minGk)+' no gol',semPiso+' e 1 h no gol ainda.'),
         golsgk:rkGolsGk.length?rkSec('golsgk','shield','var(--gold)','Gols de goleiro por hora',`feitos de dentro do gol · ${minTxt} · 1 h no gol`,rkGolsGk,x=>x.golsGk/x.minGk,x=>porHora(x.golsGk,x.minGk),x=>pl(x.golsGk,'gol')+' em '+fmtMin(x.minGk)+' no gol'):'',
         seq:rkSec('seq','flame','var(--coral)','Maior sequência',`3 ou mais · ${minTxt}`,rkSeq,x=>x.best,x=>x.best+'V seguidas',x=>x.seq>=2?'em sequência agora: '+x.seq+'V':null,'Ninguém emendou 3 ainda.'),
@@ -4885,9 +4945,9 @@ ${cardDest}${cardGrupos}${cardNiveis}${cardJuntos}  <div class="card">
       /* rendeu acima do esperado abre a lista em todo período (D-203): é a
          régua que não depende de o racha ter sido montado equilibrado      */
       /* os rankings de gol (ritmo, leão, gol de goleiro) vêm por último (D-221) */
-      const ordem=tipo==='mes'?['over','pct','pm','seq','seqd','pres','min','gk','duplas','ritmo','leao','golsgk']
-        :per==='sempre'?['over','pres','pct','pm','seq','seqd','min','gk','duplas','ritmo','leao','golsgk']
-        :['over','pres','pct','pm','seq','seqd','min','gk','duplas','ritmo','leao','golsgk'];
+      const ordem=tipo==='mes'?['over','pct','pm','seq','seqd','pres','min','gk','duplas','ritmo','seca','leao','golsgk']
+        :per==='sempre'?['over','pres','pct','pm','seq','seqd','min','gk','duplas','ritmo','seca','leao','golsgk']
+        :['over','pres','pct','pm','seq','seqd','min','gk','duplas','ritmo','seca','leao','golsgk'];
       return (longa?['pm',...ordem.filter(k=>k!=='pm')]:ordem).map(k=>SECS[k]).join('');
     })()}
   </div>`);

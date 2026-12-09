@@ -944,3 +944,28 @@ sobrou depois do D-158, e punha gol em evidência no meio dos números do perío
 cada linha do racha a racha, D-223).
 **Onde:** tiles do período em `viewStats` (`index.html`) · `scripts/smoke.py` (passo "D-224") ·
 [Stats](../produto/stats.md).
+
+<a id="d-225"></a>
+### D-225 · Maior seca: os minutos de linha sem gol
+**Quando:** 2026-12-09.
+**O quê:** ranking **Maior seca** nos gerais do racha (Mês, Ano, Sempre), logo depois de Gols por
+hora: os minutos **de linha** seguidos sem gol de linha. Cada seca de **100 min ou mais** é uma
+linha — as que um gol encerrou (a folha diz "acabou em 24/10") e a aberta no fim do período —, e
+a mesma pessoa pode aparecer mais de uma vez. A seca que segue até hoje leva **agora** em
+vermelho ao lado do nome, já no top 3. Regras: só minuto de linha conta (no gol o relógio para,
+não zera); só gol de linha encerra (gol do gol é de goleiro, D-110; gol contra não conta); o gol
+corta o trecho no instante em que saiu (`gameTime`, pausas fora); o período corta a seca; num
+período passado, a aberta só é "agora" se não houve gol de linha da pessoa depois. Piso de
+rachas igual ao dos outros rankings. Empate no minuto: a de agora primeiro, depois a patente
+(D-159). Não entra na faixa "Posição nos rankings" da ficha (como a Pior sequência).
+**Por quê:** pedido direto ("adicione a estatística Maior seca com o ranking de minutos sem fazer
+gol, mínimo de 100 minutos" e, em seguida, "mostre secas históricas também, marque quais estão
+acontecendo nesse momento"). É número de resenha, não destaque — por isso fica entre os de gol,
+no fim (D-221). Nos dados reais (Racha de sábado e Fut de 2ª, dez/2026) dá 3–4 secas de 100+ min
+por liga em Sempre; ninguém passa de 100 dentro de um mês só.
+**Descartado:** uma linha por pessoa com só a maior seca (a primeira versão: escondia quem está em
+seca agora atrás de uma seca antiga maior); contar o tempo no gol (goleiro do rodízio entraria em
+seca sem chance de marcar); mostrar em horas ("1h40" não conversa com o piso de 100 min).
+**Onde:** `secaPartida`, `golsDepois`, `statsLiga` (`seca`, `secas`, `secaAgora`), `listasRk`
+(`seca`), `SECS.seca` em `viewStats`, `.rk3 .nm small.agora` e ícone `sun` em `index.html` ·
+`scripts/test.py` (seção 21) · [Stats](../produto/stats.md).

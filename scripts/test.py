@@ -759,6 +759,39 @@ console.log('\n[20] chamada: proxima data, abertura, corte e espera (D-165)');
   ok(!('local' in cn)&&!('geo' in cn)&&typeof mapaUrl==='undefined','sem endereco nem coordenada na agenda; sem link de mapa');
 }
 
+console.log('\n[21] maior seca: minutos de linha seguidos sem gol (D-225)');
+{
+  const liga={id:'s',name:'t',cfg:defCfg(),players:[],matches:[],sessions:[],live:null};
+  const MN=60000,H=3600000;
+  /* cada partida: um trecho de `dur` min começando em `ini`; gols em minutos de jogo */
+  const pt=(id,ini,dur,lin,gks,gols,score)=>({id,ts:ini+dur*MN,startedAt:ini,endedAt:ini+dur*MN,sessionId:'r'+id,voided:false,result:'draw',events:[],
+    stints:[{from:ini,to:ini+dur*MN,dur:dur*MN,w:1,counted:true,lineups:lin,gks,score:score||[0,0],result:'draw'}],
+    goals:gols.map(g=>({pid:g[0],side:g[1],own:!!g[3],t:ini+g[2]*MN}))});
+  const T6=Date.UTC(2026,0,10,12),T7=Date.UTC(2027,0,10,12);
+  liga.matches.push(
+    pt('1',T6,60,[['a','b','g1'],['c','d','g2']],['g1','g2'],[['a',0,10]],[1,0]),          // a marca aos 10'
+    pt('2',T6+2*H,60,[['a','b','g1'],['c','d','g2']],['g1','g2'],[]),                      // ninguém marca
+    pt('3',T6+4*H,30,[['b','c','a'],['d','g2']],['a','g2'],[['a',0,5],['b',1,10,1]],[1,1]), // a no gol marca; b faz contra
+    pt('4',T7,20,[['a','c','g1'],['d','g2']],['g1','g2'],[['a',0,5]],[1,0]),               // no ano seguinte, a marca aos 5'
+    pt('5',T7+2*H,100,[['a','c','g1'],['d','g2']],['g1','g2'],[]));                        // e passa 100 min sem marcar
+  const {J}=statsLiga(liga,'sempre',null);
+  const mn=ms=>Math.round(ms/MN);
+  ok(mn(J.a.secas[0].ms)===115&&J.a.secas[0].fim===T7+5*MN,'a: 50+60 de linha, o tempo no gol para o relógio (gol do gol não zera), 5 na seguinte = 115, encerrada pelo gol ('+J.a.secas.map(s=>mn(s.ms))+')');
+  ok(mn(J.a.seca)===115&&J.a.secaAgora,'a: depois do gol, 15+100 = 115 de novo, aberta até hoje');
+  ok(mn(J.b.seca)===150&&J.b.secaAgora&&!J.b.secas.length,'b: nunca marcou; gol contra não zera = 150, em seca agora');
+  ok(J.g1.secaMax===0&&J.g2.secaMax===0,'goleiro fixo não tem seca: só minuto de linha conta');
+  ok(mn(J.c.seca)===270,'c: 60+60+30+20+100 sem gol = 270');
+  const R=listasRk(J,{},x=>x.min-x.minGk,1,liga);
+  ok(R.seca.map(x=>x.pid).join()==='c,d,b,a,a','cada seca é uma linha, a mesma pessoa pode voltar ('+R.seca.map(x=>x.pid+':'+mn(x.ms)).join()+')');
+  ok(R.seca.map(x=>x.agora?1:0).join('')==='11110','empate no minuto: a que segue até hoje vem antes da encerrada');
+  /* período passado: a seca aberta no fim de 2026 só é "agora" se não houve gol depois */
+  const J6=statsLiga(liga,2026,null).J,R6=listasRk(J6,{},x=>x.min-x.minGk,1,liga);
+  ok(R6.seca.map(x=>x.pid+':'+mn(x.ms)).join()==='b:150,c:150,d:150,a:110','em 2026 a seca é cortada no fim do período ('+R6.seca.map(x=>x.pid+':'+mn(x.ms)).join()+')');
+  ok(!R6.seca.find(x=>x.pid==='a').agora&&R6.seca.find(x=>x.pid==='b').agora,'a marcou em 2027: a seca dele de 2026 não é de agora; b segue sem marcar');
+  const sohLinha=statsLiga(liga,'sempre','G').J;
+  ok(!sohLinha.a||sohLinha.a.secaMax===0,'na leitura do gol não há seca');
+}
+
 console.log(fails?'\n*** '+fails+' FALHA(S) ***':'\nTODOS OS TESTES PASSARAM');
 process.exit(fails?1:0);
 """
