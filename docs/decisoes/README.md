@@ -175,6 +175,7 @@ Um arquivo por tema; dentro de cada um, as decisões em ordem de número (que é
 - [D-223](stats-e-destaques.md#d-223) · Quantas pessoas jogaram: tiles do período (total e por racha), linhas do racha a racha e aba Jogos
 - [D-224](stats-e-destaques.md#d-224) · Sai o gráfico de gols por racha do mês; nenhum período tem gráfico de colunas
 - [D-225](stats-e-destaques.md#d-225) · Ranking Maior seca: cada seca de 100+ min de linha sem gol, as que acabaram e as abertas, com "agora" na que segue até hoje
+- [D-226](stats-e-destaques.md#d-226) · Cada seca mostra, apagado embaixo do nome, início–fim e em quantos rachas
 - [D-204](interface.md#d-204) · Lista de ligas: o topo de 56 px volta (D-137 zerou `--toph` e esmagava a marca) e o selo ao vivo ganha linha própria
 - [D-205](interface.md#d-205) · Lista de ligas: cada cartão mostra a sua patente (ou ⏳ calibrando) naquela liga, respeitando quem vê os níveis
 - [D-192](stats-e-destaques.md#d-192) · Com um período só, a linha ‹ 2026 › fica, com as setas apagadas

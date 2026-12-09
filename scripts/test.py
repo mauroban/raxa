@@ -778,12 +778,16 @@ console.log('\n[21] maior seca: minutos de linha seguidos sem gol (D-225)');
   const mn=ms=>Math.round(ms/MN);
   ok(mn(J.a.secas[0].ms)===115&&J.a.secas[0].fim===T7+5*MN,'a: 50+60 de linha, o tempo no gol para o relógio (gol do gol não zera), 5 na seguinte = 115, encerrada pelo gol ('+J.a.secas.map(s=>mn(s.ms))+')');
   ok(mn(J.a.seca)===115&&J.a.secaAgora,'a: depois do gol, 15+100 = 115 de novo, aberta até hoje');
+  ok(J.a.secas[0].ini===T6+60*MN&&J.a.secas[0].n===3,'a seca encerrada de a começou no racha 1 e passou por 3 rachas (o 3, no gol, não conta)');
+  ok(J.b.secaIni===T6+60*MN&&Object.keys(J.b.secaRs).length===3&&J.b.secaUlt===T6+4*H+30*MN,'a aberta de b: do racha 1 ao 3, 3 rachas');
+  ok(J.a.secaIni===T7+20*MN&&Object.keys(J.a.secaRs).length===2,'depois do gol, a seca nova de a começa no mesmo racha do gol');
   ok(mn(J.b.seca)===150&&J.b.secaAgora&&!J.b.secas.length,'b: nunca marcou; gol contra não zera = 150, em seca agora');
   ok(J.g1.secaMax===0&&J.g2.secaMax===0,'goleiro fixo não tem seca: só minuto de linha conta');
   ok(mn(J.c.seca)===270,'c: 60+60+30+20+100 sem gol = 270');
   const R=listasRk(J,{},x=>x.min-x.minGk,1,liga);
   ok(R.seca.map(x=>x.pid).join()==='c,d,b,a,a','cada seca é uma linha, a mesma pessoa pode voltar ('+R.seca.map(x=>x.pid+':'+mn(x.ms)).join()+')');
   ok(R.seca.map(x=>x.agora?1:0).join('')==='11110','empate no minuto: a que segue até hoje vem antes da encerrada');
+  ok(R.seca[4].ini===T6+60*MN&&R.seca[4].n===3&&R.seca[4].fim===T7+5*MN,'a linha da seca encerrada leva início, fim e quantos rachas');
   /* período passado: a seca aberta no fim de 2026 só é "agora" se não houve gol depois */
   const J6=statsLiga(liga,2026,null).J,R6=listasRk(J6,{},x=>x.min-x.minGk,1,liga);
   ok(R6.seca.map(x=>x.pid+':'+mn(x.ms)).join()==='b:150,c:150,d:150,a:110','em 2026 a seca é cortada no fim do período ('+R6.seca.map(x=>x.pid+':'+mn(x.ms)).join()+')');

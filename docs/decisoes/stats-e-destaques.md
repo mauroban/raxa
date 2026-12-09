@@ -969,3 +969,19 @@ seca sem chance de marcar); mostrar em horas ("1h40" não conversa com o piso de
 **Onde:** `secaPartida`, `golsDepois`, `statsLiga` (`seca`, `secas`, `secaAgora`), `listasRk`
 (`seca`), `SECS.seca` em `viewStats`, `.rk3 .nm small.agora` e ícone `sun` em `index.html` ·
 `scripts/test.py` (seção 21) · [Stats](../produto/stats.md).
+
+<a id="d-226"></a>
+### D-226 · Cada seca com início, fim e quantos rachas
+**Quando:** 2026-12-09.
+**O quê:** cada linha da Maior seca (D-225) ganha, embaixo do nome, em 11 px apagado: **"12/09–24/10
+· 4 rachas"**, ou **"desde 07/11 · 3 rachas"** para a que segue até hoje. Início = o primeiro racha
+em que a seca somou minuto; fim = o dia do gol que a encerrou (aberta num período passado: o
+último racha dela no período); rachas = os que somaram minuto de linha a ela (racha todo no gol
+não entra). Sai o "acabou em 24/10" da folha: as datas dizem o mesmo, e também no top 3.
+**Por quê:** pedido direto ("adicione, nas secas, a data de início e fim e a quantidade de datas,
+muted and briefly"). Minutos sozinhos não dizem se a seca foi de um mês ou de quatro.
+**Descartado:** pôr as datas na coluna do número (apertava o nome em 360 px); contar dias de
+calendário (o racha é a unidade que todo mundo entende).
+**Onde:** `secaPartida` (`secaIni`, `secaUlt`, `secaRs`; `ini`/`n` em cada seca encerrada),
+`listasRk.seca`, `SECS.seca` e `.rk3 .nm small.per` em `index.html` · `scripts/test.py` (seção 21) ·
+[Stats](../produto/stats.md) · [Interface](../produto/interface.md).
