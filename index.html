@@ -170,6 +170,11 @@ label.f .k{display:block;margin-bottom:6px}
 .seg{display:flex;gap:4px;background:var(--fill);border:0;border-radius:11px;padding:3px}
 .seg button{flex:1;border:0;background:transparent;color:var(--mute);border-radius:8px;padding:9px 4px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
 .seg button.on{background:var(--chalk);color:var(--onink)}
+/* estilo de jogo (D-230): o SEU voto, três botões; sem marcar = ainda não votou */
+.seg.est button{min-height:32px;padding:6px 4px}
+.estrow{display:flex;align-items:center;gap:10px;margin:10px 0 0}.estrow .k{margin:0;flex:0 0 auto}.estrow .seg{flex:1}
+.falta{margin:14px 0 0;padding:10px 12px;border:1px dashed var(--line2);border-radius:12px}.falta .k{margin:0 0 6px}
+.falta .estrow{margin:0 0 8px}.falta .btns{display:flex;gap:6px;flex-wrap:wrap}.falta .btns .btn{width:auto}
 /* filtros da Stats (D-114): seletores empilhados + interruptor, sem card */
 .sfilt{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:36;background:var(--bg);padding:8px 0 8px}   /* fixo no topo da aba (D-185): o período está sempre à vista, e os títulos não o repetem */
 .sfilt .linha2{display:flex;align-items:center;gap:6px}.sfilt .linha2 .pernav{flex:1;min-width:0}
@@ -1073,6 +1078,22 @@ function opAtiva(liga,o){
    estatísticas) continua vendo todo mundo por `P(liga,id)` (D-128).      */
 const ativos=liga=>(liga.players||[]).filter(p=>!p.arq);
 const opsAtivas=(liga,tr)=>(Array.isArray(tr.op)?tr.op:[]).filter(o=>opAtiva(liga,o));
+/* ---------- estilo de jogo: mais à frente ou mais atrás (D-230) ----------
+   Votos em `p.est` ({by, v, ts}; v = 'F' frente · 'A' atrás · 'D' os dois),
+   um por pessoa. Qualquer membro com perfil vota em qualquer um, inclusive
+   em si — o voto próprio pesa EST_PROPRIO (sabe onde gosta de jogar, mas a
+   autoimagem engana: com 3+ dizendo outra coisa, os outros prevalecem).
+   Consolidado: Frente ou Atrás com ≥ EST_CORTE dos votos (ponderados); senão
+   "os dois". Voto de quem saiu da liga (arquivado) não conta. Não mexe no
+   nível: só na montagem, que põe ao menos um de cada estilo em cada time.   */
+const ESTILOS=['F','A','D'],EST_PROPRIO=2,EST_CORTE=0.6;
+function estiloDe(liga,p){
+  const vs=(Array.isArray(p&&p.est)?p.est:[]).filter(o=>ESTILOS.includes(o.v)&&(()=>{const q=P(liga,o.by);return q&&!q.arq})());
+  if(!vs.length)return{v:null,n:0};
+  const w={F:0,A:0,D:0};let t=0;
+  vs.forEach(o=>{const k=o.by===p.id?EST_PROPRIO:1;w[o.v]+=k;t+=k});
+  return{v:w.F>=EST_CORTE*t?'F':w.A>=EST_CORTE*t?'A':'D',n:vs.length};
+}
 /* Tudo que UM membro opinou sobre os outros: {pid, nome, r, e, ts} (D-124). */
 function opinioesDadas(liga,by){
   const out=[];
@@ -1989,6 +2010,7 @@ function pairCounts(liga){
   return out;
 }
 const REPEAT_TOL=8;    // quanto de equilíbrio (em pontos internos) se aceita abrir mão para separar uma dupla repetida
+const EST_TOL=35;      // quanto de equilíbrio se aceita perder para ter frente e atrás em todo time (D-230): ~5 pontos de chance
 
 /* Uma fatia que atravessa todos os níveis: divide a lista (ordenada por nível)
    em k faixas e sorteia uma pessoa de cada. Serve para escolher QUEM FICA DE
@@ -2061,6 +2083,13 @@ function buildTeams(liga,ids,n,caps,gkToday,strict){
     if(isGk(teams[x][ix])!==isGk(teams[y][iy]))return null;
     return [x,ix,y,iy];
   };
+  /* estilo (D-230): falta = estilos (frente, atrás) ausentes em cada time, menos
+     quem joga "nos dois" (cobre um). Goleiro fora; sem voto não cobre nada. */
+  const est={};ps.forEach(p=>{if(!isGk(p))est[p.id]=estiloDe(liga,p).v});
+  const temEst=Object.values(est).some(v=>v==='F'||v==='A');
+  const falta=()=>!temEst?0:teams.reduce((s,t)=>{let f=0,a=0,d=0;
+    t.forEach(p=>{const e=est[p.id];if(e==='F')f++;else if(e==='A')a++;else if(e==='D')d++});
+    return s+Math.max(0,(f?0:1)+(a?0:1)-d)},0);
   let best=score(teams);
   for(let it=0;it<600;it++){                 // 1) equilíbrio: trocas 1:1 (preserva tamanhos e goleiros)
     const s=sorteia();if(!s)continue;
@@ -2068,13 +2097,25 @@ function buildTeams(liga,ids,n,caps,gkToday,strict){
     const sc=score(teams);
     if(sc<best)best=sc;else troca(s[0],s[1],s[2],s[3]);
   }
-  if(pc){                                    // 2) desempate: separa quem já jogou junto, sem estragar o equilíbrio
+  let fz=falta();
+  if(fz>0){                                  // 2) estilo: ao menos um de cada por time, abrindo mão de no máximo EST_TOL de equilíbrio
+    const teto=best+EST_TOL;let cur=best;
+    for(let it=0;it<900&&fz>0;it++){
+      const s=sorteia();if(!s)continue;
+      troca(s[0],s[1],s[2],s[3]);
+      const sc=score(teams),f2=falta();
+      if(sc<=teto&&(f2<fz||(f2===fz&&sc<=cur))){fz=f2;cur=sc}
+      else troca(s[0],s[1],s[2],s[3]);
+    }
+    best=cur;
+  }
+  if(pc){                                    // 3) desempate: separa quem já jogou junto, sem estragar o equilíbrio nem o estilo
     let curRep=rep(teams);
     for(let it=0;it<400&&curRep>0;it++){
       const s=sorteia();if(!s)continue;
       troca(s[0],s[1],s[2],s[3]);
       const sc=score(teams),rp=rep(teams);
-      if(sc<=best+REPEAT_TOL&&rp<curRep){curRep=rp;if(sc<best)best=sc}
+      if(sc<=best+REPEAT_TOL&&rp<curRep&&falta()<=fz){curRep=rp;if(sc<best)best=sc}
       else troca(s[0],s[1],s[2],s[3]);
     }
   }
@@ -2826,6 +2867,10 @@ function grafBarras(titulo,arr,val,fmt,lab,opts){
   <div class="chartx">${arr.map((r,i)=>`<span>${arr.length<=8||i%2===(arr.length-1)%2?lab(r):''}</span>`).join('')}</div>`;
 }
 /* Quem é "eu" nesta liga: o perfil que a conta deste aparelho assumiu. */
+/* estilo de jogo (D-230): os três botões do SEU voto — um toque vota, tocar de novo tira */
+const EST_TXT={F:'Frente',A:'Atrás',D:'Os dois'},EST_DE={F:'mais à frente',A:'mais atrás',D:'nos dois'};
+function estSeg(l,p,ctx){const eu=euId(l);if(!eu||!p)return '';const m=(p.est||[]).find(o=>o.by===eu);
+  return `<div class="seg est">${ESTILOS.map(v=>{const on=!!(m&&m.v===v);return `<button class="${on?'on':''}" data-a="estSet" data-pid="${p.id}" data-v="${v}" data-ctx="${ctx}" aria-pressed="${on}">${EST_TXT[v]}</button>`}).join('')}</div>`}
 function euId(liga){
   const p=(liga.players||[]).find(x=>x.owner&&x.owner===S.me.name);
   return p?p.id:null;
@@ -3185,7 +3230,7 @@ function logAdd(liga,a,extra){
 const LOG_TXT={rank:'corrigiu nível',result:'corrigiu resultado',void:'anulou partida',unvoid:'reativou partida',
   keep:'manteve resultado',delMatch:'apagou partida',backMatch:'voltou a partida ao relógio',role:'mudou permissão',link:'vinculou conta',unlink:'desvinculou conta',
   delPlayer:'apagou cadastro',arquivar:'arquivou jogador',reativar:'reativou jogador',newPlayer:'cadastrou jogador',rename:'renomeou jogador',bio:'mudou a descrição',goal:'corrigiu autor de gol',
-  esc:'corrigiu a partida',sessTeams:'corrigiu os times do racha',merge:'juntou cadastros',unmerge:'separou cadastros',op:'opinou sobre o nível',opClear:'anulou as opiniões'};
+  esc:'corrigiu a partida',sessTeams:'corrigiu os times do racha',merge:'juntou cadastros',unmerge:'separou cadastros',op:'opinou sobre o nível',opClear:'anulou as opiniões',est:'votou no estilo'};
 /* moderador: edita jogador — não revisa nem corrige partida, não anula, não dá papel (D-198) */
 const souModerador=liga=>['admin','moderador'].includes(meuPapel(liga));
 /* lançador (e acima): conduz o racha — presença, times, partidas, gols, cadastro.
@@ -4697,6 +4742,14 @@ function viewStats(liga){
         ${eu&&who!==eu?`<button class="btn sm pri" data-a="setStatsWho" data-id="${eu}" style="width:auto;padding:9px 11px">Ver o meu</button>`:''}
       </div>
     </div>
+    ${(()=>{if(!eu||!p||p.arq)return '';   /* o que falta VOCÊ opinar sobre ele (D-230): some quando estiver tudo dado */
+      const semEst=!(p.est||[]).some(o=>o.by===eu);
+      const niv=who!==eu&&vePat(liga)?['L','G'].filter(r=>(r==='L'||p.gk)&&!(rt(p,r).op||[]).some(o=>o.by===eu)):[];
+      if(!semEst&&!niv.length)return '';
+      return `<div class="falta"><div class="k">Falta a sua opinião</div>
+        ${semEst?`<div class="estrow"><span class="tiny">Joga mais</span>${estSeg(liga,p,'stats')}</div>`:''}
+        ${niv.length?`<div class="btns">${niv.map(r=>`<button class="btn sm ghost" data-a="opIr" data-pid="${p.id}" data-r="${r}">Nível ${r==='G'?'no gol':'na linha'} ›</button>`).join('')}</div>`:''}
+      </div>`})()}
     <div class="herogrid">
       <div class="ring">
         <svg viewBox="0 0 104 104"><circle class="tr" cx="52" cy="52" r="43"/>
@@ -7226,6 +7279,9 @@ const A={
       <div class="tiny muted" style="margin:6px 0 10px">⚽ ${porHora(p.goals,j.min)} gols por hora${j.minGk?` · 🧤 ${porHora(j.sofridos,j.minGk)} sofridos por hora em ${fmtMin(j.minGk)} no gol`:''}</div>
       ${/* da pessoa para a página de números dela, na aba Stats (D-215) */''}
       ${tot?`<button class="btn wide ghost sm" data-a="pStats" data-id="${p.id}" style="margin-bottom:10px">Ver números de ${esc(p.name.split(' ')[0])} ›</button>`:''}
+      ${arq?'':(()=>{const e=estiloDe(l,p),sg=estSeg(l,p,'ficha');if(!sg&&!e.v)return '';   /* estilo (D-230): o consolidado para todos; os botões são o SEU voto */
+        return `<div class="trow" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div class="lbl">Joga mais<small>${e.v?EST_DE[e.v]+' · '+pl(e.n,'voto'):'ninguém votou ainda'}</small></div>${sg}</div>`})()}
       ${nomeia?`<div class="trow">
         <div class="lbl">Costuma ir ao gol<small>entra no rodízio de goleiro por padrão</small></div>
         <button class="sw ${PD.gk?'on':''}" data-a="pdGk" role="switch" aria-checked="${PD.gk?'true':'false'}" aria-label="costuma ir ao gol"></button>
@@ -7343,6 +7399,15 @@ const A={
         tr.op=tr.op.filter((o,x)=>x!==i&&x!==j).concat([keepI?{by:fica,e:oi.e,ts:oi.ts}:oj])}
     })});
     entry.opsMov=opsMov;entry.opsDrop=opsDrop;
+    /* votos de estilo que o repetido deu (D-230): mesma regra — onde os dois votaram, fica o mais recente */
+    const estMov=[],estDrop=[];
+    l.players.forEach(p=>{if(p.id===some||!Array.isArray(p.est))return;
+      const i=p.est.findIndex(o=>o.by===some);if(i<0)return;const j=p.est.findIndex(o=>o.by===fica);
+      if(j<0){estMov.push({pid:p.id,ts:p.est[i].ts});p.est[i]=Object.assign({},p.est[i],{by:fica})}
+      else{const oi=p.est[i],oj=p.est[j],keepI=(oi.ts||0)>=(oj.ts||0);
+        estDrop.push({pid:p.id,v:keepI?oj:oi,keptFromSome:keepI});
+        p.est=p.est.filter((o,x)=>x!==i&&x!==j).concat([keepI?Object.assign({},oi,{by:fica}):oj])}});
+    entry.estMov=estMov;entry.estDrop=estDrop;
     l.matches=l.matches.map(m=>ms.includes(m.id)?trocaId(m,some,fica):m);
     l.sessions=(l.sessions||[]).map(s=>temId(s,some)?trocaId(s,some,fica):s);
     if(l.live&&temId(l.live,some))l.live=trocaId(l.live,some,fica);
@@ -7371,10 +7436,31 @@ const A={
     (e.opsDrop||[]).forEach(x=>{const p=P(l,x.pid),tr=p&&p[x.role];if(!tr||!Array.isArray(tr.op))return;
       if(x.keptFromSome){const o=tr.op.find(o=>o.by===fica);if(o)o.by=some}
       if(x.op&&!tr.op.some(o=>o.by===x.op.by))tr.op.push(Object.assign({},x.op))});
+    if(Array.isArray(e.de.est)&&e.de.est.length)q.est=e.de.est.map(o=>Object.assign({},o));
+    (e.estMov||[]).forEach(x=>{const p=P(l,x.pid);const o=p&&(p.est||[]).find(o=>o.by===fica&&o.ts===x.ts);if(o)o.by=some});
+    (e.estDrop||[]).forEach(x=>{const p=P(l,x.pid);if(!p)return;if(!Array.isArray(p.est))p.est=[];
+      if(x.keptFromSome){const o=p.est.find(o=>o.by===fica);if(o)o.by=some}
+      if(x.v&&!p.est.some(o=>o.by===x.v.by))p.est.push(Object.assign({},x.v))});
     if(e.ownerMoved){const a=P(l,fica);if(a&&a.owner===e.de.owner)a.owner=null}
     logAdd(l,'unmerge',{ref:e.id,pid:some,name:e.de.name,into:fica,intoName:e.intoName});
     PD=null;rebuildAll(l);closeSheet();save();render();
     toast(`${e.de.name} separado de ${e.intoName||'?'}`);
+  },
+  /* ----- estilo de jogo (D-230): um toque vota, tocar de novo tira; não avança nada ----- */
+  estSet(el){
+    const l=L(),p=P(l,el.dataset.pid);if(!p)return;
+    const eu=euId(l);if(!eu)return toast('Vincule o seu perfil ("Sou eu" na sua ficha) para votar');
+    const v=el.dataset.v;if(!ESTILOS.includes(v))return;
+    if(!Array.isArray(p.est))p.est=[];
+    const i=p.est.findIndex(o=>o.by===eu),tinha=i>=0?p.est[i].v:null,tira=tinha===v;
+    if(tira)p.est.splice(i,1);else if(i>=0)p.est[i]={by:eu,v,ts:Date.now()};else p.est.push({by:eu,v,ts:Date.now()});
+    if(!p.est.length)delete p.est;
+    logAdd(l,'est',{pid:p.id,by:eu,from:tinha,to:tira?null:v});
+    save();
+    const c=el.dataset.ctx;
+    if(c==='op')A.opSheet();else if(c==='ficha')A.pSheet({dataset:{id:p.id}});
+    render();
+    toast(tira?'Voto retirado':'Anotado');
   },
   /* ----- opiniões sobre o nível (D-95): um toque salva ----- */
   opSet(el){
@@ -7476,6 +7562,7 @@ const A={
             ${p.bio?`<div style="font-size:13px;color:var(--mute);margin-top:2px;line-height:1.3">${esc(p.bio)}</div>`:''}${/* a descrição ajuda a saber de QUEM se fala (D-128) */''}
           </div>
         </div>
+        ${r==='L'?`<div class="estrow"><span class="k">Joga mais</span>${estSeg(l,p,'op')}</div>`:''}${/* estilo (D-230): grava sem passar para a próxima */''}
         ${/* sem o nível de hoje no cartão (D-127/D-128): para quem nunca jogou ele É a média das opiniões dos outros — âncora; a pergunta aqui é a SUA */''}
         <div class="k" style="margin:8px 0 2px">Como ${p.gk&&r==='G'?'ele pega':'ele joga'} ${r==='G'?'no gol':'na linha'}?</div>
         ${l.cfg.patNames.map((nm,k)=>{const st=k*3+1,on=!!(m&&m.e!==null&&patOf(stepOf(m.e))===k);
@@ -8251,7 +8338,8 @@ function loadUI(){
    recalculados aqui (rebuildAll) a partir das partidas.                     */
 const playerFacts=p=>({id:p.id,name:p.name,bio:p.bio||null,gk:!!p.gk,owner:p.owner||null,role:p.role||'jogador',created:p.created||null,arq:p.arq||null,
   L:{base:p.L?p.L.base:undefined,def:!!(p.L&&p.L.def),op:(p.L&&Array.isArray(p.L.op))?p.L.op:[]},
-  G:{base:p.G?p.G.base:undefined,def:!!(p.G&&p.G.def),op:(p.G&&Array.isArray(p.G.op))?p.G.op:[]}});
+  G:{base:p.G?p.G.base:undefined,def:!!(p.G&&p.G.def),op:(p.G&&Array.isArray(p.G.op))?p.G.op:[]},
+  ...(Array.isArray(p.est)&&p.est.length?{est:p.est}:{})});   // estilo (D-230): só quem tem voto leva o campo — os outros ficam iguais ao que o servidor já tem
 const matchFacts=m=>{const o=Object.assign({},m);delete o.deltas;delete o.moves;delete o.pre;delete o.over;delete o.papel;return o};
 const factsDoc=l=>({name:l.name,cfg:l.cfg,players:(l.players||[]).map(playerFacts),
   matches:(l.matches||[]).map(matchFacts),sessions:l.sessions||[],rsvps:l.rsvps||[],live:l.live||null,log:l.log||[]});
@@ -8446,6 +8534,13 @@ function mesclaJogador(baseJ,local,remoto){
     lo.forEach(o=>{const k=String(o.by);if(!vistos.has(k)&&j(Lm[k])!==j(B[k]))ops.push(o)});   // dada aqui, o servidor não tinha
     out[r].op=ops;mudou=true;
   });
+  /* votos de estilo (D-230): por autor, igual às opiniões de nível */
+  {const bo=base.est||[],lo=lf.est||[];
+   if(j(bo)!==j(lo)){const por=a=>{const m={};a.forEach(o=>m[String(o.by)]=o);return m};const B=por(bo),Lm=por(lo);
+     const ro=Array.isArray(out.est)?out.est:[],vs=[],vistos=new Set();
+     ro.forEach(o=>{const k=String(o.by);vistos.add(k);if(j(Lm[k])!==j(B[k])){if(Lm[k])vs.push(Lm[k])}else vs.push(o)});
+     lo.forEach(o=>{const k=String(o.by);if(!vistos.has(k)&&j(Lm[k])!==j(B[k]))vs.push(o)});
+     if(vs.length)out.est=vs;else delete out.est;mudou=true}}
   return mudou?out:remoto;
 }
 /* ---------- dois celulares na mesma partida ----------
@@ -9238,6 +9333,7 @@ function logCard(liga){
     else if(e.a==='esc')o+=`: ${esc(e.txt||'')}`;
     else if(e.a==='sessTeams')o+=`: ${esc(nome(e.pid))} ${esc(e.from||'?')} → ${esc(e.to||'?')}`;
     else if(e.a==='op'){const rl=x=>x===null||x===undefined?'sem opinião':x==='ns'?'não sabe':esc(patName(liga,clamp(x,0,TOP)));o+=` de ${esc(nome(e.pid))}${e.role==='G'?' (gol)':''}: ${rl(e.from)} → ${rl(e.to)}${e.adm?' (anulada pelo admin)':''}${e.by&&e.by!==e.pid?' — opinião de '+esc(nome(e.by)):''}`}
+    else if(e.a==='est'){const rl=x=>x?EST_TXT[x]||x:'sem voto';o+=` de ${esc(nome(e.pid))}: ${rl(e.from)} → ${rl(e.to)}${e.by===e.pid?' — o próprio':e.by?' — voto de '+esc(nome(e.by)):''}`}
     else if(e.a==='opClear')o+=` de ${esc(nome(e.by))} (${pl(e.n||0,'opinião','opiniões')})`;
     else if(e.a==='merge')o+=`: ${esc(e.de&&e.de.name||'?')} → ${esc(e.intoName||nome(e.into))} (${pl((e.matches||[]).length,'partida')})`;
     else if(e.a==='unmerge')o+=`: ${esc(e.name||'?')} separado de ${esc(e.intoName||nome(e.into))}`;

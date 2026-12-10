@@ -386,4 +386,5 @@ demais reivindicam quando entrarem pelo link. Nada de rating é recalculado na i
 vem junto e `rebuildAll` confirma que os números batem.
 
 **Arquivado (D-128).** O jogador leva `arq` (timestamp) no `data` de `league_players` quando é arquivado; `null`/ausente = no elenco. Nada mais muda: partidas, sessões e opiniões continuam apontando para o id. Não há coluna nova nem SQL a rodar — é campo do JSON.
+**Estilo de jogo (D-230).** `est` no `data` de `league_players`: `[{by, v, ts}]`, um voto por pessoa (`by` = id do jogador de quem votou; `v` = `'F'` frente · `'A'` atrás · `'D'` os dois). Ausente = ninguém votou — e o campo só vai ao servidor quando tem voto, para não regravar todo o elenco. Na sincronização, mescla por autor como as opiniões (D-176); juntar/separar cadastros move os votos como move as opiniões. Campo do JSON, sem SQL.
 **Descrição (D-128).** `bio` (texto curto, até 120 caracteres) no `data` de `league_players`; ausente = sem descrição. Campo do JSON, sem SQL.

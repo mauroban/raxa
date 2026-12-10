@@ -438,3 +438,32 @@ ficava no gol para o time que entrou, e a tela dizia que os goleiros iam "trocar
 **Onde:** `planTeams` em `index.html` · `smoke.py` (passo "12 na linha + 2 goleiros") ·
 [Regras do racha](../produto/regras-do-racha.md).
 
+<a id="d-230"></a>
+### D-230 · Estilo de jogo (frente / atrás) votado por todos; a montagem põe um de cada em todo time
+**Quando:** 2026-12-09.
+**O quê:** cada pessoa pode receber votos de estilo — **Frente**, **Atrás** ou **Os dois** — em
+`p.est` (`{by, v, ts}`, um por votante). Qualquer membro com perfil vota em qualquer um, inclusive
+em si; o voto próprio pesa 2, o dos outros 1; Frente ou Atrás com ≥ 60% do peso, senão "os dois"
+(`estiloDe`). Na montagem (`buildTeams`), depois das trocas de equilíbrio, uma rodada de trocas
+reduz a **falta** de estilo — por time, frente ausente + atrás ausente, menos quem joga nos dois —
+aceitando no máximo `EST_TOL` = 35 pontos internos de diferença entre os times (~5 pontos de
+chance); a rodada anti-panelinha não pode aumentar essa falta. O voto fica em três lugares, sem
+cobrança: a ficha (consolidado para todos + o seu voto), o cartão de Minhas opiniões (aba Linha;
+não avança) e o bloco **Falta a sua opinião** no detalhe do jogador em Stats, que também leva ao
+cartão do nível quando falta a sua opinião ali.
+**Por quê:** dor relatada pelo grupo — times saíam com todo mundo que só ataca, ou só defende, mesmo
+equilibrados no nível. Voto aberto a todos (e não só a quem lança, como o nível) porque estilo é
+descrição, não nota: não tem o constrangimento nem o efeito no ranking do nível; e a própria pessoa
+sabe onde gosta de jogar, por isso pesa mais — mas a autoimagem engana, e com três ou mais dizendo o
+contrário os outros prevalecem. Sem pendência, pulso ou obrigação ("não force como o voto"): fica
+sempre à mão para quem ainda não votou. A tolerância de 35 pontos mantém o equilíbrio como
+prioridade: a regra nunca troca um time parelho por um desequilibrado.
+**Descartado:** mexer no nível ou na expectativa pelo estilo (nada nos dados sustenta; o motor só
+muda com prova — auditoria 12/2026); exigir o voto para montar times; mostrar quem votou o quê
+(mesma razão da D-125); estilo só pela própria pessoa (autoimagem) ou só por quem lança (o grupo
+todo conhece onde cada um joga); mais posições (fixo, ala, pivô) — o pedido foi frente/atrás, e
+mais categorias tornam a regra impossível de cumprir em times de 4–5.
+**Onde:** `estiloDe`, `buildTeams` (`falta`, `EST_TOL`), `estSeg`, `estSet`, `playerFacts`,
+`mesclaJogador`, juntar/separar cadastros em `index.html` · `test.py` [23] · `smoke.py` (passo
+"estilo de jogo") · `sync.py` (voto daqui e de lá) · [Fluxo do racha](../produto/fluxo-do-racha.md) ·
+[Stats](../produto/stats.md).

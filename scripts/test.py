@@ -825,6 +825,37 @@ console.log('\n[22] cansaço na expectativa: minutos seguidos em quadra (D-227)'
   ok(m3.cans[0]>m3.cans[1]&&m1.cans.join()==='0,0','o motor grava o cansaço de largada na partida (a primeira do racha não tem)');
 }
 
+console.log('\n[23] estilo de jogo: votos e ao menos um de cada por time (D-230)');
+{ const lg={id:'e',name:'e',cfg:defCfg(),players:[],matches:[],sessions:[],live:null};S.ligas=[lg];S.active='e';
+  const q=[];for(let i=0;i<10;i++){const x=mk('E'+i,1500+(i%5)*20,0);lg.players.push(x);q.push(x)}
+  const [a,b,c,d]=q;
+  ok(estiloDe(lg,a).v===null,'sem voto: sem estilo');
+  a.est=[{by:a.id,v:'F',ts:1}];ok(estiloDe(lg,a).v==='F','só o próprio voto: vale ele');
+  a.est.push({by:b.id,v:'A',ts:2});ok(estiloDe(lg,a).v==='F','próprio (peso 2) × um contra: 2/3 ≥ 60% → frente');
+  a.est.push({by:c.id,v:'A',ts:3});ok(estiloDe(lg,a).v==='D','próprio × dois contra: empate → os dois');
+  a.est.push({by:d.id,v:'A',ts:4});ok(estiloDe(lg,a).v==='A','próprio × três contra (3 de 5 = 60%): os outros prevalecem');
+  a.est.push({by:q[4].id,v:'A',ts:5});q[4].arq=Date.now();ok(estiloDe(lg,a).n===4,'voto de quem saiu da liga não conta');delete q[4].arq;
+  /* montagem: 2 de frente e 2 de atrás em 10 → cada time de 5 tem um de cada (o mesmo nível em todos: dá sem perder equilíbrio) */
+  q.forEach(x=>{delete x.est;x.L.elo=1500});
+  q[0].est=[{by:q[0].id,v:'F',ts:1}];q[1].est=[{by:q[1].id,v:'F',ts:1}];q[2].est=[{by:q[2].id,v:'A',ts:1}];q[3].est=[{by:q[3].id,v:'A',ts:1}];
+  let bons=0;for(let k=0;k<40;k++){const t=buildTeams(lg,q.map(x=>x.id),2);
+    if(t.every(x=>{const e=x.ids.map(id=>estiloDe(lg,P(lg,id)).v);return e.includes('F')&&e.includes('A')}))bons++}
+  ok(bons===40,'times de mesmo nível: sempre um de frente e um de atrás em cada ('+bons+'/40)');
+  /* "os dois" cobre o que falta */
+  q[1].est=[{by:q[1].id,v:'D',ts:1}];q[3].est=[{by:q[3].id,v:'D',ts:1}];
+  let cob=0;for(let k=0;k<40;k++){const t=buildTeams(lg,q.map(x=>x.id),2);
+    if(t.every(x=>{const e=x.ids.map(id=>estiloDe(lg,P(lg,id)).v);return (e.includes('F')||e.includes('D'))&&(e.includes('A')||e.includes('D'))&&e.filter(v=>v).length>=2}))cob++}
+  ok(cob===40,'quem joga "nos dois" completa o time ('+cob+'/40)');
+  /* o equilíbrio manda: com os dois de frente muito melhores, não se perde mais que EST_TOL */
+  q.forEach(x=>delete x.est);q.forEach((x,i)=>x.L.elo=1500+(i%5)*40);
+  q[0].est=[{by:q[0].id,v:'F',ts:1}];q[5].est=[{by:q[5].id,v:'F',ts:1}];q[1].est=[{by:q[1].id,v:'A',ts:1}];q[6].est=[{by:q[6].id,v:'A',ts:1}];
+  let pior=0;for(let k=0;k<30;k++){const t=buildTeams(lg,q.map(x=>x.id),2),av=t.map(x=>teamAvg(lg,x));pior=Math.max(pior,Math.abs(av[0]-av[1]))}
+  ok(pior<=EST_TOL+1,'a regra de estilo nunca custa mais que '+EST_TOL+' de diferença entre os times (pior '+Math.round(pior)+')');
+  /* sem ninguém com estilo: montagem igual à de sempre (a regra nem entra) */
+  q.forEach(x=>delete x.est);const t0=buildTeams(lg,q.map(x=>x.id),2);ok(t0.length===2&&t0[0].ids.length===5,'sem votos a montagem segue normal');
+  S.ligas=[liga];S.active=liga.id;
+}
+
 console.log(fails?'\n*** '+fails+' FALHA(S) ***':'\nTODOS OS TESTES PASSARAM');
 process.exit(fails?1:0);
 """
