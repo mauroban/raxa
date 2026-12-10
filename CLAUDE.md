@@ -19,6 +19,7 @@ Documentação em `docs/`, um arquivo por assunto — **abra só o que a tarefa 
 | membros, entrada na liga, papéis, admin | `docs/produto/contas-e-permissoes.md` (+ `docs/tecnico/banco-de-dados.md`) |
 | princípios de produto (lista curta) | `docs/produto/principios.md` |
 | ideias para o futuro (quadras, contratar jogador, pagamento) e monetização | `docs/produto/ideias-futuras.md` |
+| **produtização (proposta)**: apps nativos, conta jogador/gerente de quadra, financeiro e caixa, quadras no mapa, monetização, arquitetura | `docs/produtizacao/` (README primeiro) |
 | requisitos RF / RNF | `docs/produto/requisitos-funcionais.md` · `requisitos-nao-funcionais.md` |
 | o que o protótipo faz hoje / como o backend está montado | `docs/tecnico/prototipo.md` |
 | modelo de dados | `docs/tecnico/banco-de-dados.md` |
@@ -28,7 +29,7 @@ Documentação em `docs/`, um arquivo por assunto — **abra só o que a tarefa 
 
 Decisões por tema em `docs/decisoes/`: `motor-de-patente` · `escada-calibracao-e-palpite` ·
 `times-fila-e-goleiro` · `partida-e-historico` · `stats-e-destaques` · `interface` ·
-`contas-e-permissoes` · `chamada-e-confirmacao` · `dados-sync-e-codigo`. Cada D-NN tem âncora `<a id="d-nn"></a>`.
+`contas-e-permissoes` · `chamada-e-confirmacao` · `dados-sync-e-codigo` · `produto-e-negocio`. Cada D-NN tem âncora `<a id="d-nn"></a>`.
 
 ## Onde está no ar (ambiente de teste)
 - **Site:** GitHub Pages do repositório `mauroban/raxa`, branch `main`, raiz →

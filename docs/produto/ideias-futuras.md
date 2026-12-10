@@ -3,6 +3,10 @@
 > Parte da documentação do Raxa — índice em [docs/README.md](../README.md).
 > Nada aqui é decisão nem requisito: é lembrete. Quando uma ideia virar trabalho, ela sai daqui e
 > ganha documento de produto, D-NN e RF. Anotado em 2026-09-14.
+>
+> **2026-12-09:** as seções 0, 1 e 4 (organizador, quadras, pagamento e monetização) viraram
+> especificação em [produtização](../produtizacao/README.md) (D-228). O que está aqui fica como
+> registro do raciocínio; a proposta atual é a de lá.
 
 ## 0. O problema central: administrar o racha cansa, e racha cansado acaba
 

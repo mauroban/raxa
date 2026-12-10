@@ -271,6 +271,14 @@ Um arquivo por tema; dentro de cada um, as decisões em ordem de número (que é
 - [D-116](dados-sync-e-codigo.md#d-116) · Documentação dividida por assunto em `docs/`, decisões em arquivos por tema
 - [D-176](dados-sync-e-codigo.md#d-176) · Edição pendente do jogador (apelido, descrição, opinião) se mescla por campo com a linha que chega do servidor, em vez de sumir
 
+### [Produto e negócio](produto-e-negocio.md)
+
+- [D-228](produto-e-negocio.md#d-228) · Produtizar: apps nativos, conta com perfil de jogador e de gerente de quadra, financeiro da liga e quadras no mapa — especificação aberta em `docs/produtizacao/`
+- [D-229](produto-e-negocio.md#d-229) · Financeiro simples: o app não toca no dinheiro; chave Pix; confirmar pelo comprovante é opção da liga (padrão: o admin confirma); caixa transparente, "x/y pagaram", nomes só para admin; Plano da liga R$ 29,90
+- [D-230](produto-e-negocio.md#d-230) · Gerente de quadra é papel da mesma conta, não outro tipo de conta
+- [D-231](produto-e-negocio.md#d-231) · O motor vira API no servidor (o código do protótipo em TypeScript); apps nativos finos; o Elo fica secreto de verdade
+- [D-232](produto-e-negocio.md#d-232) · A quadra só paga para disponibilizar os horários; estar no mapa é grátis
+
 ---
 
 ## Como registrar uma decisão nova

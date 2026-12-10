@@ -22,6 +22,20 @@ Como o app se comporta e por quê, na linguagem de quem usa.
 | [requisitos-funcionais.md](produto/requisitos-funcionais.md) | RF-01 a RF-11 com prioridade, status e critério de aceite |
 | [requisitos-nao-funcionais.md](produto/requisitos-nao-funcionais.md) | RNF-01 a RNF-11 com metas verificáveis |
 
+## Produtização (proposta)
+
+O produto que sai do protótipo: apps nativos, contas de jogador e de gerente de quadra, financeiro da liga, quadras no mapa, monetização. **Nada disso está construído**; é especificação de trabalho (D-228).
+
+| Documento | Quando abrir |
+|---|---|
+| [produtizacao/README.md](produtizacao/README.md) | A tese, o que muda em relação ao protótipo, as fases e as decisões em aberto |
+| [produtizacao/contas.md](produtizacao/contas.md) | Conta pessoal, jogador e gerente de quadra, estabelecimento, login, migração, apagar conta |
+| [produtizacao/organizador.md](produtizacao/organizador.md) | Push e lembretes, mensalista/avulso, frequência e faltas |
+| [produtizacao/financeiro.md](produtizacao/financeiro.md) | Preço da quadra, diária sugerida, chave Pix, confirmação pelo admin ou pelo comprovante, x/y pagaram, caixa (o app não toca no dinheiro) |
+| [produtizacao/quadras.md](produtizacao/quadras.md) | Quadras no mapa, quadra sem dono, agenda e preço, busca perto da maioria, notas, pedido de reserva |
+| [produtizacao/monetizacao.md](produtizacao/monetizacao.md) | Plano da liga (R$ 29,90) pago pelo caixa, Plano Quadra para publicar horários, regras das lojas |
+| [produtizacao/arquitetura.md](produtizacao/arquitetura.md) | Apps nativos finos, motor como API no servidor (o código do protótipo), backend, push, mapas, LGPD, custos |
+
 ## Técnico
 
 Como está construído e como se opera.
@@ -36,7 +50,7 @@ Como está construído e como se opera.
 ## Decisões
 
 Por que cada coisa é do jeito que é. [decisoes/README.md](decisoes/README.md) tem o índice de todas (D-01 em diante) e a regra para registrar uma nova; as decisões em si ficam num arquivo por tema:
-[motor de patente](decisoes/motor-de-patente.md) · [escada, calibração e palpite](decisoes/escada-calibracao-e-palpite.md) · [times, fila e goleiro](decisoes/times-fila-e-goleiro.md) · [partida e histórico](decisoes/partida-e-historico.md) · [stats e destaques](decisoes/stats-e-destaques.md) · [interface](decisoes/interface.md) · [contas e permissões](decisoes/contas-e-permissoes.md) · [chamada e confirmação](decisoes/chamada-e-confirmacao.md) · [dados, sync e código](decisoes/dados-sync-e-codigo.md).
+[motor de patente](decisoes/motor-de-patente.md) · [escada, calibração e palpite](decisoes/escada-calibracao-e-palpite.md) · [times, fila e goleiro](decisoes/times-fila-e-goleiro.md) · [partida e histórico](decisoes/partida-e-historico.md) · [stats e destaques](decisoes/stats-e-destaques.md) · [interface](decisoes/interface.md) · [contas e permissões](decisoes/contas-e-permissoes.md) · [chamada e confirmação](decisoes/chamada-e-confirmacao.md) · [dados, sync e código](decisoes/dados-sync-e-codigo.md) · [produto e negócio](decisoes/produto-e-negocio.md).
 
 ## Fora daqui
 
