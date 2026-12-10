@@ -846,11 +846,25 @@ console.log('\n[23] estilo de jogo: votos e ao menos um de cada por time (D-230)
   let cob=0;for(let k=0;k<40;k++){const t=buildTeams(lg,q.map(x=>x.id),2);
     if(t.every(x=>{const e=x.ids.map(id=>estiloDe(lg,P(lg,id)).v);return (e.includes('F')||e.includes('D'))&&(e.includes('A')||e.includes('D'))&&e.filter(v=>v).length>=2}))cob++}
   ok(cob===40,'quem joga "nos dois" completa o time ('+cob+'/40)');
-  /* o equilíbrio manda: com os dois de frente muito melhores, não se perde mais que EST_TOL */
-  q.forEach(x=>delete x.est);q.forEach((x,i)=>x.L.elo=1500+(i%5)*40);
+  /* o equilíbrio manda: o estilo só desempata, dentro da margem invisível (REPEAT_TOL) */
+  q.forEach(x=>delete x.est);const els=[1810,1720,1660,1600,1560,1530,1490,1450,1400,1350];q.forEach((x,i)=>x.L.elo=els[i]);
   q[0].est=[{by:q[0].id,v:'F',ts:1}];q[5].est=[{by:q[5].id,v:'F',ts:1}];q[1].est=[{by:q[1].id,v:'A',ts:1}];q[6].est=[{by:q[6].id,v:'A',ts:1}];
   let pior=0;for(let k=0;k<30;k++){const t=buildTeams(lg,q.map(x=>x.id),2),av=t.map(x=>teamAvg(lg,x));pior=Math.max(pior,Math.abs(av[0]-av[1]))}
-  ok(pior<=EST_TOL+1,'a regra de estilo nunca custa mais que '+EST_TOL+' de diferença entre os times (pior '+Math.round(pior)+')');
+  q.forEach(x=>delete x.est);let piorSem=0;for(let k=0;k<30;k++){const t=buildTeams(lg,q.map(x=>x.id),2),av=t.map(x=>teamAvg(lg,x));piorSem=Math.max(piorSem,Math.abs(av[0]-av[1]))}
+  ok(pior<=piorSem+REPEAT_TOL,'o estilo nunca custa mais que a margem de desempate ('+REPEAT_TOL+'): pior '+Math.round(pior)+' com estilo, '+Math.round(piorSem)+' sem');
+  /* ordem dos desempates (D-232): dupla repetida vem antes da posição. f1 e f2 (frente) já jogaram
+     com a1 e a2 (atrás) em vários rachas, e nunca entre si: separar as duplas pede f1+f2 juntos,
+     a posição pede um de frente em cada. Ganha a dupla. */
+  q.forEach(x=>{delete x.est;delete x.mov;x.L.elo=1500});
+  const [f1,f2,a1,a2]=q.map(x=>x.id);[f1,f2].forEach(id=>P(lg,id).est=[{by:id,v:'F',ts:1}]);[a1,a2].forEach(id=>P(lg,id).est=[{by:id,v:'A',ts:1}]);
+  lg.cfg.avoidRepeat=true;
+  lg.matches=[0,1,2,3].map(i=>({id:'h'+i,sessionId:'hs'+i,lineups:i%2?[[f1,a2],[f2,a1]]:[[f1,a1],[f2,a2]]}));
+  let dupla=0;for(let k=0;k<30;k++){const t=buildTeams(lg,q.map(x=>x.id),2);if(t.some(x=>x.ids.includes(f1)&&x.ids.includes(f2)))dupla++}
+  ok(dupla===30,'dupla repetida desempata antes da posição ('+dupla+'/30)');
+  lg.cfg.avoidRepeat=false;
+  let pos=0;for(let k=0;k<30;k++){const t=buildTeams(lg,q.map(x=>x.id),2);if(!t.some(x=>x.ids.includes(f1)&&x.ids.includes(f2)))pos++}
+  ok(pos===30,'sem evitar repetição, a posição decide ('+pos+'/30)');
+  lg.matches=[];q.forEach(x=>delete x.est);
   /* movimentação: os "mais parados" se espalham — nunca um time com 3 dos 4 */
   q.forEach(x=>{delete x.est;x.L.elo=1500});
   [0,1,2,3].forEach(i=>q[i].mov=[{by:q[i].id,v:'P',ts:1}]);

@@ -2018,8 +2018,7 @@ function pairCounts(liga){
   });
   return out;
 }
-const REPEAT_TOL=8;    // quanto de equilíbrio (em pontos internos) se aceita abrir mão para separar uma dupla repetida
-const EST_TOL=35;      // quanto de equilíbrio se aceita perder pelo estilo de jogo (D-230): ~5 pontos de chance
+const REPEAT_TOL=8;    // quanto de equilíbrio (em pontos internos) se aceita abrir mão nos desempates: dupla repetida, posição, movimentação (D-232)
 
 /* Uma fatia que atravessa todos os níveis: divide a lista (ordenada por nível)
    em k faixas e sorteia uma pessoa de cada. Serve para escolher QUEM FICA DE
@@ -2099,12 +2098,10 @@ function buildTeams(liga,ids,n,caps,gkToday,strict){
   const est={},mov={};ps.forEach(p=>{if(!isGk(p)){est[p.id]=estiloDe(liga,p,'est').v;mov[p.id]=estiloDe(liga,p,'mov').v}});
   const temEst=Object.values(est).some(v=>v==='F'||v==='A'),temMov=Object.values(mov).some(v=>v==='C'||v==='P');
   const espalha=v=>{const c=teams.map(t=>t.filter(p=>mov[p.id]===v).length);return Math.max(0,Math.max(...c)-Math.min(...c)-1)};
-  const falta=()=>{let s=0;
-    if(temEst)teams.forEach(t=>{let f=0,a=0,d=0;
+  const fPos=()=>{let s=0;teams.forEach(t=>{let f=0,a=0,d=0;
       t.forEach(p=>{const e=est[p.id];if(e==='F')f++;else if(e==='A')a++;else if(e==='D')d++});
-      s+=Math.max(0,(f?0:1)+(a?0:1)-d)});
-    if(temMov)s+=espalha('P')+espalha('C');
-    return s};
+      s+=Math.max(0,(f?0:1)+(a?0:1)-d)});return s};
+  const fMov=()=>espalha('P')+espalha('C');
   let best=score(teams);
   for(let it=0;it<600;it++){                 // 1) equilíbrio: trocas 1:1 (preserva tamanhos e goleiros)
     const s=sorteia();if(!s)continue;
@@ -2112,25 +2109,22 @@ function buildTeams(liga,ids,n,caps,gkToday,strict){
     const sc=score(teams);
     if(sc<best)best=sc;else troca(s[0],s[1],s[2],s[3]);
   }
-  let fz=falta();
-  if(fz>0){                                  // 2) estilo: ao menos um de cada por time, abrindo mão de no máximo EST_TOL de equilíbrio
-    const teto=best+EST_TOL;let cur=best;
-    for(let it=0;it<900&&fz>0;it++){
+  /* 2) desempates (D-232), nesta ordem: duplas repetidas > posição > movimentação.
+     Todos dentro da mesma margem pequena de equilíbrio (REPEAT_TOL, invisível em
+     quadra). Uma troca entra se melhora o primeiro critério que muda sem piorar
+     os de cima; com tudo igual, só se não piora o equilíbrio. */
+  const chave=()=>[pc?rep(teams):0,temEst?fPos():0,temMov?fMov():0];
+  const antes=(a,b)=>{for(let k=0;k<a.length;k++)if(a[k]!==b[k])return a[k]<b[k];return false};
+  let ch=chave();
+  if(ch.some(x=>x>0)){
+    const teto=best+REPEAT_TOL;let cur=best;
+    for(let it=0;it<1200&&ch.some(x=>x>0);it++){
       const s=sorteia();if(!s)continue;
       troca(s[0],s[1],s[2],s[3]);
-      const sc=score(teams),f2=falta();
-      if(sc<=teto&&(f2<fz||(f2===fz&&sc<=cur))){fz=f2;cur=sc}
-      else troca(s[0],s[1],s[2],s[3]);
-    }
-    best=cur;
-  }
-  if(pc){                                    // 3) desempate: separa quem já jogou junto, sem estragar o equilíbrio nem o estilo
-    let curRep=rep(teams);
-    for(let it=0;it<400&&curRep>0;it++){
-      const s=sorteia();if(!s)continue;
-      troca(s[0],s[1],s[2],s[3]);
-      const sc=score(teams),rp=rep(teams);
-      if(sc<=best+REPEAT_TOL&&rp<curRep&&falta()<=fz){curRep=rp;if(sc<best)best=sc}
+      const sc=score(teams);
+      if(sc>teto){troca(s[0],s[1],s[2],s[3]);continue}
+      const c2=chave();
+      if(antes(c2,ch)||(c2.join()===ch.join()&&sc<=cur)){ch=c2;cur=sc}
       else troca(s[0],s[1],s[2],s[3]);
     }
   }

@@ -221,6 +221,7 @@ Um arquivo por tema; dentro de cada um, as decisões em ordem de número (que é
 - [D-163](times-fila-e-goleiro.md#d-163) · Goleiro é do time pela conta da linha, não pelo "2 times" escolhido na mão
 - [D-230](times-fila-e-goleiro.md#d-230) · Estilo de jogo (frente / atrás / os dois) votado por qualquer membro, o próprio com peso 2; a montagem põe um de cada em todo time, abrindo mão de no máximo ~5 pontos de chance
 - [D-231](times-fila-e-goleiro.md#d-231) · Estilo de jogo em dois critérios: posição (mais à frente · misto · mais atrás) e movimentação (corre muito · na média · mais parado); a montagem espalha os mais parados
+- [D-232](times-fila-e-goleiro.md#d-232) · Ordem da montagem: equilíbrio > duplas repetidas > posição > movimentação; o estilo só desempata, na margem de 8 pontos internos
 
 ### [Contas, perfis e permissões](contas-e-permissoes.md)
 

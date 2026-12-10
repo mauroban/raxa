@@ -441,6 +441,7 @@ ficava no gol para o time que entrou, e a tela dizia que os goleiros iam "trocar
 <a id="d-230"></a>
 ### D-230 · Estilo de jogo (frente / atrás) votado por todos; a montagem põe um de cada em todo time
 > Revista pela [D-231](#d-231): "os dois" virou **misto**, e entrou um segundo critério, a movimentação.
+> Revista pela [D-232](#d-232): a margem de 35 pontos saiu; o estilo é desempate depois das duplas repetidas, na margem de 8.
 **Quando:** 2026-12-09.
 **O quê:** cada pessoa pode receber votos de estilo — **Frente**, **Atrás** ou **Os dois** — em
 `p.est` (`{by, v, ts}`, um por votante). Qualquer membro com perfil vota em qualquer um, inclusive
@@ -471,6 +472,7 @@ mais categorias tornam a regra impossível de cumprir em times de 4–5.
 
 <a id="d-231"></a>
 ### D-231 · Estilo de jogo em dois critérios: posição e movimentação
+> Revista pela [D-232](#d-232): a ordem e a margem dos desempates.
 **Quando:** 2026-12-09.
 **O quê:** a seção da ficha passa a se chamar **Estilo de jogo**, com dois critérios de três
 opções em escala: **Posição** — *Mais à frente · Misto · Mais atrás* (`p.est`; o antigo "os dois"
@@ -491,3 +493,22 @@ critério apagaria o outro); converter os votos antigos (não precisa: o valor `
 **Onde:** `ESTILO`, `estCrit`, `estiloDe(liga,p,k)`, `buildTeams` (`falta`, `espalha`), `estSeg`,
 `estSet`, `playerFacts`, `mesclaJogador` em `index.html` · `test.py` [23] · `smoke.py` · `sync.py` ·
 [Fluxo do racha](../produto/fluxo-do-racha.md).
+
+<a id="d-232"></a>
+### D-232 · Ordem da montagem: equilíbrio > duplas repetidas > posição > movimentação
+**Quando:** 2026-12-09.
+**O quê:** depois das trocas de equilíbrio, `buildTeams` faz **uma** rodada de desempate com
+uma chave em ordem — `[duplas repetidas, falta de posição, falta de movimentação]` — e só aceita
+trocas que ficam dentro de `REPEAT_TOL` (8 pontos internos, a margem que a panelinha já usava).
+Uma troca entra se a chave melhora no primeiro critério que muda (sem piorar os de cima); com a
+chave igual, só se não piora o equilíbrio. Sai a margem própria do estilo (`EST_TOL` = 35, ~5
+pontos de chance) da D-230.
+**Por quê:** o grupo definiu a prioridade: equilíbrio primeiro, não repetir dupla é o primeiro
+desempate, depois posição, depois movimentação. Com a margem de 35 o estilo podia custar
+equilíbrio visível e vinha antes da panelinha — o contrário do pedido. Agora o estilo só decide
+entre arranjos que já são igualmente equilibrados e não repetem mais duplas.
+**Descartado:** pesos somados (ex.: 1 dupla = 2 faltas de posição) — uma soma deixa um critério
+de baixo compensar um de cima, que é justamente o que a ordem proíbe; margens diferentes por
+critério — mais um número para calibrar sem dado que o sustente.
+**Onde:** `buildTeams` (`chave`, `antes`, `REPEAT_TOL`) em `index.html` · `test.py` [23]
+("dupla repetida desempata antes da posição") · [Fluxo do racha](../produto/fluxo-do-racha.md).
