@@ -440,6 +440,7 @@ ficava no gol para o time que entrou, e a tela dizia que os goleiros iam "trocar
 
 <a id="d-230"></a>
 ### D-230 · Estilo de jogo (frente / atrás) votado por todos; a montagem põe um de cada em todo time
+> Revista pela [D-231](#d-231): "os dois" virou **misto**, e entrou um segundo critério, a movimentação.
 **Quando:** 2026-12-09.
 **O quê:** cada pessoa pode receber votos de estilo — **Frente**, **Atrás** ou **Os dois** — em
 `p.est` (`{by, v, ts}`, um por votante). Qualquer membro com perfil vota em qualquer um, inclusive
@@ -467,3 +468,26 @@ mais categorias tornam a regra impossível de cumprir em times de 4–5.
 `mesclaJogador`, juntar/separar cadastros em `index.html` · `test.py` [23] · `smoke.py` (passo
 "estilo de jogo") · `sync.py` (voto daqui e de lá) · [Fluxo do racha](../produto/fluxo-do-racha.md) ·
 [Stats](../produto/stats.md).
+
+<a id="d-231"></a>
+### D-231 · Estilo de jogo em dois critérios: posição e movimentação
+**Quando:** 2026-12-09.
+**O quê:** a seção da ficha passa a se chamar **Estilo de jogo**, com dois critérios de três
+opções em escala: **Posição** — *Mais à frente · Misto · Mais atrás* (`p.est`; o antigo "os dois"
+é o *misto*, mesmo valor `'D'`, nenhum voto se perde) — e **Movimentação** — *Corre muito · Na
+média · Mais parado* (`p.mov`, `'C'`/`'M'`/`'P'`). Mesma regra de voto e de consolidação da D-230
+para os dois (próprio pesa 2; ponta com ≥ 60%, senão o meio). Na montagem, a falta de estilo soma
+a da posição (um de frente e um de atrás por time; misto cobre um) com a da movimentação: os
+"mais parados" e os que "correm muito" espalhados — mais de um de diferença entre times conta.
+Mesma tolerância de 35 pontos internos. O cartão de Minhas opiniões leva os dois seletores, sem
+legenda; a ficha e o Stats, com o nome do critério em cima.
+**Por quê:** o grupo achou as palavras ("Frente / Atrás / Os dois", "Joga mais") pouco claras e
+pediu um critério novo: separar quem corre de quem joga parado, para não sair um time só de gente
+parada. "Movimentação" foi o nome escolhido para o que a pessoa faz sem a bola (alternativas:
+intensidade, ritmo). Espalhar, em vez de exigir "ao menos um que corre", porque o problema
+relatado é o acúmulo de parados — e espalhar os dois extremos evita também o time só de corredores.
+**Descartado:** guardar a movimentação no mesmo campo da posição (seriam votos misturados, e um
+critério apagaria o outro); converter os votos antigos (não precisa: o valor `'D'` só mudou de nome).
+**Onde:** `ESTILO`, `estCrit`, `estiloDe(liga,p,k)`, `buildTeams` (`falta`, `espalha`), `estSeg`,
+`estSet`, `playerFacts`, `mesclaJogador` em `index.html` · `test.py` [23] · `smoke.py` · `sync.py` ·
+[Fluxo do racha](../produto/fluxo-do-racha.md).

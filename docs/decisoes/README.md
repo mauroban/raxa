@@ -220,6 +220,7 @@ Um arquivo por tema; dentro de cada um, as decisões em ordem de número (que é
 - [D-162](times-fila-e-goleiro.md#d-162) · Cabeçalho da montagem: "(goleiro reveza)" só com um goleiro; com dois ou mais, "(goleiros à parte)"
 - [D-163](times-fila-e-goleiro.md#d-163) · Goleiro é do time pela conta da linha, não pelo "2 times" escolhido na mão
 - [D-230](times-fila-e-goleiro.md#d-230) · Estilo de jogo (frente / atrás / os dois) votado por qualquer membro, o próprio com peso 2; a montagem põe um de cada em todo time, abrindo mão de no máximo ~5 pontos de chance
+- [D-231](times-fila-e-goleiro.md#d-231) · Estilo de jogo em dois critérios: posição (mais à frente · misto · mais atrás) e movimentação (corre muito · na média · mais parado); a montagem espalha os mais parados
 
 ### [Contas, perfis e permissões](contas-e-permissoes.md)
 

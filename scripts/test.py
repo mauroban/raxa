@@ -832,7 +832,7 @@ console.log('\n[23] estilo de jogo: votos e ao menos um de cada por time (D-230)
   ok(estiloDe(lg,a).v===null,'sem voto: sem estilo');
   a.est=[{by:a.id,v:'F',ts:1}];ok(estiloDe(lg,a).v==='F','só o próprio voto: vale ele');
   a.est.push({by:b.id,v:'A',ts:2});ok(estiloDe(lg,a).v==='F','próprio (peso 2) × um contra: 2/3 ≥ 60% → frente');
-  a.est.push({by:c.id,v:'A',ts:3});ok(estiloDe(lg,a).v==='D','próprio × dois contra: empate → os dois');
+  a.est.push({by:c.id,v:'A',ts:3});ok(estiloDe(lg,a).v==='D','próprio × dois contra: empate → misto');
   a.est.push({by:d.id,v:'A',ts:4});ok(estiloDe(lg,a).v==='A','próprio × três contra (3 de 5 = 60%): os outros prevalecem');
   a.est.push({by:q[4].id,v:'A',ts:5});q[4].arq=Date.now();ok(estiloDe(lg,a).n===4,'voto de quem saiu da liga não conta');delete q[4].arq;
   /* montagem: 2 de frente e 2 de atrás em 10 → cada time de 5 tem um de cada (o mesmo nível em todos: dá sem perder equilíbrio) */
@@ -851,6 +851,14 @@ console.log('\n[23] estilo de jogo: votos e ao menos um de cada por time (D-230)
   q[0].est=[{by:q[0].id,v:'F',ts:1}];q[5].est=[{by:q[5].id,v:'F',ts:1}];q[1].est=[{by:q[1].id,v:'A',ts:1}];q[6].est=[{by:q[6].id,v:'A',ts:1}];
   let pior=0;for(let k=0;k<30;k++){const t=buildTeams(lg,q.map(x=>x.id),2),av=t.map(x=>teamAvg(lg,x));pior=Math.max(pior,Math.abs(av[0]-av[1]))}
   ok(pior<=EST_TOL+1,'a regra de estilo nunca custa mais que '+EST_TOL+' de diferença entre os times (pior '+Math.round(pior)+')');
+  /* movimentação: os "mais parados" se espalham — nunca um time com 3 dos 4 */
+  q.forEach(x=>{delete x.est;x.L.elo=1500});
+  [0,1,2,3].forEach(i=>q[i].mov=[{by:q[i].id,v:'P',ts:1}]);
+  ok(estiloDe(lg,q[0],'mov').v==='P'&&estiloDe(lg,q[0],'est').v===null,'movimentação é um critério à parte da posição');
+  let esp=0;for(let k=0;k<40;k++){const t=buildTeams(lg,q.map(x=>x.id),2);
+    if(t.every(x=>x.ids.filter(id=>estiloDe(lg,P(lg,id),'mov').v==='P').length===2))esp++}
+  ok(esp===40,'quatro "mais parados" em dois times: dois em cada ('+esp+'/40)');
+  q.forEach(x=>delete x.mov);
   /* sem ninguém com estilo: montagem igual à de sempre (a regra nem entra) */
   q.forEach(x=>delete x.est);const t0=buildTeams(lg,q.map(x=>x.id),2);ok(t0.length===2&&t0[0].ids.length===5,'sem votos a montagem segue normal');
   S.ligas=[liga];S.active=liga.id;

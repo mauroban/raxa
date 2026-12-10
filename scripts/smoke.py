@@ -719,36 +719,46 @@ step('estilo de jogo: voto na ficha, no cartao e em Stats; some do Stats depois 
   const p=l.players.find(x=>x.id!==eu&&!x.arq&&x.L.games>0);delete p.est;
   /* ficha: os tres botoes do SEU voto, para qualquer um (inclusive voce) */
   A.pSheet({dataset:{id:p.id}});
-  if(!new RegExp('data-a="estSet" data-pid="'+p.id+'" data-v="F"').test(els['#sheet'].innerHTML))throw new Error('a ficha devia ter o voto de estilo');
-  if(!/ninguém votou ainda/.test(els['#sheet'].innerHTML))throw new Error('a ficha devia dizer que ninguem votou');
-  A.estSet({dataset:{pid:p.id,v:'A',ctx:'ficha'}});
+  delete p.mov;A.pSheet({dataset:{id:p.id}});
+  for(const [k,v] of [['est','F'],['est','D'],['est','A'],['mov','C'],['mov','M'],['mov','P']])
+    if(!new RegExp('data-a="estSet" data-pid="'+p.id+'" data-k="'+k+'" data-v="'+v+'"').test(els['#sheet'].innerHTML))throw new Error('a ficha devia ter o botao '+k+'/'+v);
+  if(!/Estilo de jogo/.test(els['#sheet'].innerHTML)||!/Posição: ninguém votou/.test(els['#sheet'].innerHTML)||!/Movimentação: ninguém votou/.test(els['#sheet'].innerHTML))throw new Error('a ficha devia ter a secao Estilo de jogo com os dois criterios');
+  A.estSet({dataset:{pid:p.id,k:'est',v:'A',ctx:'ficha'}});
   if(!p.est||p.est.length!==1||p.est[0].by!==eu||p.est[0].v!=='A')throw new Error('voto nao gravou: '+JSON.stringify(p.est));
-  if(!/mais atrás · 1 voto/.test(els['#sheet'].innerHTML))throw new Error('ficha nao mostrou o consolidado');
-  const lg=l.log[l.log.length-1]||{};if(lg.a!=='est'||lg.to!=='A'||lg.by!==eu)throw new Error('registro nao anotou o voto');
-  A.estSet({dataset:{pid:p.id,v:'A',ctx:'ficha'}});if(p.est)throw new Error('tocar de novo devia tirar o voto');
+  if(!/Posição: <b>mais atrás<\/b> · 1 voto/.test(els['#sheet'].innerHTML))throw new Error('ficha nao mostrou o consolidado');
+  const lg=l.log[l.log.length-1]||{};if(lg.a!=='est'||lg.k!=='est'||lg.to!=='A'||lg.by!==eu)throw new Error('registro nao anotou o voto');
+  A.estSet({dataset:{pid:p.id,k:'mov',v:'P',ctx:'ficha'}});
+  if(!p.mov||p.mov[0].v!=='P'||p.est.length!==1)throw new Error('movimentacao nao gravou separada da posicao');
+  if(!/Movimentação: <b>mais parado<\/b>/.test(els['#sheet'].innerHTML))throw new Error('ficha nao mostrou a movimentacao');
+  if(!playerFacts(p).mov)throw new Error('a movimentacao tem que ir para o servidor');
+  A.estSet({dataset:{pid:p.id,k:'est',v:'A',ctx:'ficha'}});if(p.est)throw new Error('tocar de novo devia tirar o voto');
+  A.estSet({dataset:{pid:p.id,k:'mov',v:'P',ctx:'ficha'}});if(p.mov)throw new Error('tocar de novo devia tirar o voto de movimentacao');
   /* o voto vai para o servidor so de quem tem; quem nao tem nao muda (sem upload em massa) */
-  if('est' in playerFacts(p))throw new Error('sem voto, o fato do jogador nao pode ganhar o campo est');
+  if('est' in playerFacts(p)||'mov' in playerFacts(p))throw new Error('sem voto, o fato do jogador nao pode ganhar os campos de estilo');
   /* cartao de opinioes: a linha do estilo so na linha, e nao passa para a proxima pessoa */
   S.ui.opRole='L';A.opIr({dataset:{pid:p.id,r:'L'}});
-  if(!new RegExp('data-a="estSet" data-pid="'+p.id+'"[^>]*data-ctx="op"').test(els['#sheet'].innerHTML))throw new Error('o cartao devia ter a linha do estilo');
-  const i0=OPV.i,s0=OPV.solto;A.estSet({dataset:{pid:p.id,v:'F',ctx:'op'}});
+  if(!new RegExp('data-a="estSet" data-pid="'+p.id+'" data-k="est"[^>]*data-ctx="op"').test(els['#sheet'].innerHTML)||!new RegExp('data-a="estSet" data-pid="'+p.id+'" data-k="mov"[^>]*data-ctx="op"').test(els['#sheet'].innerHTML))throw new Error('o cartao devia ter os dois criterios de estilo');
+  const i0=OPV.i,s0=OPV.solto;A.estSet({dataset:{pid:p.id,k:'est',v:'F',ctx:'op'}});
   if(OPV.i!==i0||OPV.solto!==s0)throw new Error('votar no estilo nao pode passar para a proxima pessoa');
   if(!p.est||p.est[0].v!=='F')throw new Error('voto pelo cartao nao gravou');
   closeSheet();
   /* Stats: o que falta voce opinar sobre ele */
-  delete p.est;p.L.op=(p.L.op||[]).filter(o=>o.by!==eu);rebuildAll(l);
+  delete p.est;delete p.mov;p.L.op=(p.L.op||[]).filter(o=>o.by!==eu);rebuildAll(l);
   A.pStats({dataset:{id:p.id}});
   if(!/Falta a sua opinião/.test(els['#app'].innerHTML))throw new Error('Stats devia mostrar o que falta opinar');
   if(!new RegExp('data-a="opIr" data-pid="'+p.id+'" data-r="L"').test(els['#app'].innerHTML))throw new Error('Stats devia levar ao cartao do nivel');
-  A.estSet({dataset:{pid:p.id,v:'D',ctx:'stats'}});
-  if(new RegExp('data-a="estSet" data-pid="'+p.id+'"').test(els['#app'].innerHTML))throw new Error('depois de votar, o estilo some do Stats');
+  A.estSet({dataset:{pid:p.id,k:'est',v:'D',ctx:'stats'}});
+  if(new RegExp('data-a="estSet" data-pid="'+p.id+'" data-k="est"').test(els['#app'].innerHTML))throw new Error('depois de votar, a posicao some do Stats');
+  if(!new RegExp('data-a="estSet" data-pid="'+p.id+'" data-k="mov"').test(els['#app'].innerHTML))throw new Error('a movimentacao ainda falta: devia continuar');
+  A.estSet({dataset:{pid:p.id,k:'mov',v:'C',ctx:'stats'}});
+  if(new RegExp('data-a="estSet" data-pid="'+p.id+'"').test(els['#app'].innerHTML))throw new Error('depois de votar nos dois, o estilo some do Stats');
   p.L.op.push({by:eu,e:stepMid(7),ts:Date.now()});rebuildAll(l);render();
   if(/Falta a sua opinião/.test(els['#app'].innerHTML))throw new Error('com tudo dado, o bloco some');
   /* voce mesmo: so o estilo (nivel de si ninguem da) */
-  const me=P(l,eu);delete me.est;A.pStats({dataset:{id:eu}});
+  const me=P(l,eu);delete me.est;delete me.mov;A.pStats({dataset:{id:eu}});
   if(!new RegExp('data-a="estSet" data-pid="'+eu+'"').test(els['#app'].innerHTML))throw new Error('no seu Stats devia aparecer o seu estilo');
   if(new RegExp('data-a="opIr" data-pid="'+eu+'"').test(els['#app'].innerHTML))throw new Error('nivel de si mesmo nao se da');
-  p.L.op=p.L.op.filter(o=>o.by!==eu);delete p.est;rebuildAll(l);S.ui.tab='jogadores';render();
+  p.L.op=p.L.op.filter(o=>o.by!==eu);delete p.est;delete p.mov;rebuildAll(l);S.ui.tab='jogadores';render();
 });
 step('rebaixar quem opinou a jogador invalida as opinioes dele sem apagar; promover de volta revalida (D-121)',()=>{
   const l=L(),eu=euId(l);

@@ -405,14 +405,14 @@ await step('opiniao dada aqui sobrevive ao apelido mudado la (D-176)',async()=>{
 
 await step('voto de estilo daqui e de la no mesmo jogador: os dois ficam (D-230)',async()=>{
   const xid=L().players[5].id,eu=euId(L());
-  A.estSet({dataset:{pid:xid,v:'F',ctx:'stats'}});                                   // voto local, ainda nao gravado
+  A.estSet({dataset:{pid:xid,k:'est',v:'F',ctx:'stats'}});                            // voto local, ainda nao gravado
   const row=srv(ligaId),pr=DB.players.find(p=>p.league_id===ligaId&&p.id===xid);
   const d=JSON.parse(JSON.stringify(pr.data));d.est=(d.est||[]).concat([{by:'outro',v:'A',ts:1}]);row.version++;pr.data=d;pr.v=row.version;emit('UPDATE',row);
   await sleep(1500);
   const srvP=DB.players.find(p=>p.id===xid).data,locP=P(L(),xid);
   ok('o servidor tem os dois votos',(srvP.est||[]).some(o=>o.by===eu&&o.v==='F')&&(srvP.est||[]).some(o=>o.by==='outro'),JSON.stringify(srvP.est));
   ok('a tela idem',(locP.est||[]).length===2);
-  A.estSet({dataset:{pid:xid,v:'F',ctx:'stats'}});await sleep(1500);                 // tirar o seu nao tira o do outro
+  A.estSet({dataset:{pid:xid,k:'est',v:'F',ctx:'stats'}});await sleep(1500);          // tirar o seu nao tira o do outro
   const s2=DB.players.find(p=>p.id===xid).data;
   ok('tirar o seu voto deixa o do outro',(s2.est||[]).length===1&&s2.est[0].by==='outro',JSON.stringify(s2.est));
 });
