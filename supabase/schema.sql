@@ -512,8 +512,17 @@ begin
     if coalesce((r->>'deleted')::boolean,false) then
       update public.league_players set deleted = true, v = nv where league_id = p_id and id = r->>'id';
     else
+      -- Votos de estilo (D-230/231) num app que não os conhece: a linha chega
+      -- SEM est/mov e apagava os votos de todo mundo. Campo ausente = preserva
+      -- o que o banco tem; votos retirados chegam como [] (D-237).
       insert into public.league_players (league_id, id, data, v) values (p_id, r->>'id', r->'data', nv)
-      on conflict (league_id, id) do update set data = excluded.data, v = nv, deleted = false;
+      on conflict (league_id, id) do update set
+        data = excluded.data
+          || case when excluded.data ? 'est' or not (league_players.data ? 'est') then '{}'::jsonb
+                  else jsonb_build_object('est', league_players.data->'est') end
+          || case when excluded.data ? 'mov' or not (league_players.data ? 'mov') then '{}'::jsonb
+                  else jsonb_build_object('mov', league_players.data->'mov') end,
+        v = nv, deleted = false;
     end if;
   end loop;
   for r in select * from jsonb_array_elements(coalesce(p_parts->'matches','[]'::jsonb)) loop

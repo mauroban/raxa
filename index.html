@@ -1176,6 +1176,22 @@ function estiloDe(liga,p,k){
   vs.forEach(o=>{const x=o.by===p.id?EST_PROPRIO:1;w[o.v]+=x;t+=x});
   return{v:w[a]>=EST_CORTE*t?a:w[b]>=EST_CORTE*t?b:meio,n:vs.length};
 }
+/* Votos de estilo que um app antigo apagou (D-237): o log guarda cada toque
+   ({pid, by, k, to}); o último de cada pessoa, em cada jogador e critério,
+   que diz "votou" e não está no jogador volta para ele. Só acrescenta —
+   voto retirado (to:null) não volta, e voto que o jogador já tem não muda.
+   Log da primeira versão (D-230) não tem `k`: era a posição.            */
+const REPOSTOS={};                 // liga → jogadores com voto reposto, que precisam subir
+function reporVotos(l){
+  const ult={};
+  (l.log||[]).forEach(e=>{if(e&&e.a==='est'&&e.pid&&e.by){const k=e.k||'est',c=e.pid+'|'+e.by+'|'+k,a=ult[c];if(!a||(e.ts||0)>=(a.ts||0))ult[c]=Object.assign({},e,{k})}});
+  Object.keys(ult).forEach(c=>{const e=ult[c],crit=ESTILO.find(x=>x.k===e.k);
+    if(!e.to||!crit||!crit.ops.includes(e.to))return;
+    const p=(l.players||[]).find(x=>x.id===e.pid);if(!p||!(l.players||[]).some(x=>x.id===e.by))return;
+    if(!Array.isArray(p[e.k]))p[e.k]=[];
+    if(!p[e.k].some(o=>o.by===e.by)){p[e.k].push({by:e.by,v:e.to,ts:e.ts||0});(REPOSTOS[l.id]||(REPOSTOS[l.id]=new Set())).add(p.id)}
+  });
+}
 /* Tudo que UM membro opinou sobre os outros: {pid, nome, r, e, ts} (D-124). */
 function opinioesDadas(liga,by){
   const out=[];
@@ -1365,7 +1381,10 @@ function migPlayer(liga,p){
   ['L','G'].forEach(k=>{
     const tr=q[k];
     if(tr.def===undefined||tr.def===null)tr.def=(k===(q.gk?'G':'L'));
-    if(!tr.def&&!tr.games){tr.base=padrao;tr.elo=padrao;tr.rank=stepOf(padrao);tr.peak=tr.rank}
+    /* a mesma regra do `consolida` (improviso no gol, D-110): com regras
+       diferentes, a entrada alternava 1500/1300 e o aparelho regravava o
+       elenco inteiro a cada save — e um app antigo apagava os votos (D-237) */
+    if(!tr.def&&!tr.games){const b=k==='G'&&!q.gk?entradaImproviso(padrao):padrao;tr.base=b;tr.elo=b;tr.rank=stepOf(b);tr.peak=tr.rank}
     /* antes das opiniões (D-95) a entrada era um palpite só: vira uma opinião sem autor ("cadastro") */
     if(!Array.isArray(tr.op))tr.op=tr.def?[{by:null,e:tr.base,ts:q.created||0}]:[];
   });
@@ -1401,6 +1420,7 @@ function normalize(st){
     delete l.cfg.stability;
     delete l.cfg.tiers;delete l.cfg.tierNames;delete l.cfg.gkOutOfElo;delete l.cfg.gkOutOfRank;
     l.players=(l.players||[]).map(p=>migPlayer(l,p));
+    reporVotos(l);
     l.matches=(l.matches||[]).map(m=>Object.assign({goals:[],moves:[],gks:[],disputes:[],voided:false,
       mode:l.cfg.matchMode||'curtas'},m));
     l.sessions=l.sessions||[];
@@ -7571,7 +7591,8 @@ const A={
     if(!Array.isArray(p[k]))p[k]=[];
     const i=p[k].findIndex(o=>o.by===eu),tinha=i>=0?p[k][i].v:null,tira=tinha===v;
     if(tira)p[k].splice(i,1);else if(i>=0)p[k][i]={by:eu,v,ts:Date.now()};else p[k].push({by:eu,v,ts:Date.now()});
-    if(!p[k].length)delete p[k];
+    /* sem voto fica [] (e não some): a lista vazia sobe e o banco sabe que foi retirada —
+       campo ausente é o que um app antigo manda, e o banco o preserva (D-237) */
     logAdd(l,'est',{pid:p.id,by:eu,k,from:tinha,to:tira?null:v});
     save();
     const ctx=el.dataset.ctx;
@@ -8459,7 +8480,7 @@ function loadUI(){
 const playerFacts=p=>({id:p.id,name:p.name,bio:p.bio||null,gk:!!p.gk,owner:p.owner||null,role:p.role||'jogador',created:p.created||null,arq:p.arq||null,
   L:{base:p.L?p.L.base:undefined,def:!!(p.L&&p.L.def),op:(p.L&&Array.isArray(p.L.op))?p.L.op:[]},
   G:{base:p.G?p.G.base:undefined,def:!!(p.G&&p.G.def),op:(p.G&&Array.isArray(p.G.op))?p.G.op:[]},
-  ...(Array.isArray(p.est)&&p.est.length?{est:p.est}:{}),...(Array.isArray(p.mov)&&p.mov.length?{mov:p.mov}:{})});   // estilo (D-230/231): só quem tem voto leva o campo — os outros ficam iguais ao que o servidor já tem
+  ...(Array.isArray(p.est)?{est:p.est}:{}),...(Array.isArray(p.mov)?{mov:p.mov}:{})});   // estilo (D-230/231): só quem já teve voto leva o campo; [] = votos retirados (D-237)
 const matchFacts=m=>{const o=Object.assign({},m);delete o.deltas;delete o.moves;delete o.pre;delete o.over;delete o.papel;return o};
 const factsDoc=l=>({name:l.name,cfg:l.cfg,players:(l.players||[]).map(playerFacts),
   matches:(l.matches||[]).map(matchFacts),sessions:l.sessions||[],rsvps:l.rsvps||[],live:l.live||null,log:l.log||[]});
@@ -8615,6 +8636,8 @@ function applyDelta(id,d){
   snapDe('players',d.players,playerFacts);
   /* jogador mesclado: o snapshot guarda o que o SERVIDOR tem, para a edição pendente subir na próxima gravação */
   Object.keys(mescladas).forEach(id=>{s.players[id]=JSON.stringify(playerFacts(migPlayer(l,JSON.parse(JSON.stringify(mescladas[id])))))});snapDe('matches',d.matches,matchFacts);snapDe('sessions',d.sessions,x=>x);snapDe('rsvps',d.rsvps,x=>x);
+  /* voto reposto do log (D-237): o servidor não o tem — o snapshot diz isso, e a linha sobe */
+  if(REPOSTOS[id]&&REPOSTOS[id].size){REPOSTOS[id].forEach(pid=>{if(s.players[pid])s.players[pid]='{}'});REPOSTOS[id].clear();dirty.add(id);setTimeout(agenda,0)}
   if(d.live)s.live=JSON.stringify(mesclou?liveRemoto:(l.live||null));
   if(d.cfg&&Object.keys(d.cfg).length)s.cfg=JSON.stringify(l.cfg);
   if(d.name)s.name=l.name;
@@ -8660,7 +8683,7 @@ function mesclaJogador(baseJ,local,remoto){
      const ro=Array.isArray(out[ck])?out[ck]:[],vs=[],vistos=new Set();
      ro.forEach(o=>{const k=String(o.by);vistos.add(k);if(j(Lm[k])!==j(B[k])){if(Lm[k])vs.push(Lm[k])}else vs.push(o)});
      lo.forEach(o=>{const k=String(o.by);if(!vistos.has(k)&&j(Lm[k])!==j(B[k]))vs.push(o)});
-     if(vs.length)out[ck]=vs;else delete out[ck];mudou=true}});
+     out[ck]=vs;mudou=true}});
   return mudou?out:remoto;
 }
 /* ---------- dois celulares na mesma partida ----------

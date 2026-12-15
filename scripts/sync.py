@@ -63,6 +63,8 @@ function applyParts(lid,parts,nv){
     const row={league_id:lid,id:r.id,data:jclone(r.data),v:nv,deleted:false};
     /* rsvp sem `at` ganha a hora do servidor (a vez na fila, D-165) */
     if(t==='rsvps'&&row.data.at===undefined)row.data.at=SRV_NOW();
+    /* jogador sem est/mov (app antigo): o banco preserva os votos que tinha (D-237) */
+    if(t==='players'&&i>=0)['est','mov'].forEach(k=>{if(!(k in row.data)&&(k in DB[t][i].data))row.data[k]=jclone(DB[t][i].data[k])});
     if(i>=0)DB[t][i]=row;else DB[t].push(row)}));
   if(parts.live)DB.live[lid]={data:parts.live.clear?null:jclone(parts.live.data),v:nv};
   (parts.log||[]).forEach(e=>DB.log.push({league_id:lid,data:jclone(e),v:nv}));
@@ -415,6 +417,30 @@ await step('voto de estilo daqui e de la no mesmo jogador: os dois ficam (D-230)
   A.estSet({dataset:{pid:xid,k:'est',v:'F',ctx:'stats'}});await sleep(1500);          // tirar o seu nao tira o do outro
   const s2=DB.players.find(p=>p.id===xid).data;
   ok('tirar o seu voto deixa o do outro',(s2.est||[]).length===1&&s2.est[0].by==='outro',JSON.stringify(s2.est));
+});
+
+await step('app antigo grava o jogador sem est/mov: o banco guarda os votos (D-237)',async()=>{
+  const xid=L().players[6].id,eu=euId(L());
+  A.estSet({dataset:{pid:xid,k:'mov',v:'C',ctx:'stats'}});await sleep(1500);
+  ok('o voto subiu',(DB.players.find(p=>p.id===xid).data.mov||[]).some(o=>o.by===eu));
+  /* o app de antes dos votos manda a linha sem os campos */
+  const row=srv(ligaId),velho=JSON.parse(JSON.stringify(DB.players.find(p=>p.id===xid).data));delete velho.est;delete velho.mov;velho.name='Mudado no app velho';
+  row.version++;applyParts(ligaId,{players:[{id:xid,data:velho}]},row.version);emit('UPDATE',row);await sleep(1500);
+  const s1=DB.players.find(p=>p.id===xid).data;
+  ok('o nome mudou e o voto ficou',s1.name==='Mudado no app velho'&&(s1.mov||[]).some(o=>o.by===eu),JSON.stringify(s1.mov));
+  A.estSet({dataset:{pid:xid,k:'mov',v:'C',ctx:'stats'}});await sleep(1500);
+  const s2=DB.players.find(p=>p.id===xid).data;
+  ok('tirar o voto sobe [] e o banco tira',Array.isArray(s2.mov)&&!s2.mov.length,JSON.stringify(s2.mov));
+});
+await step('voto que sumiu do banco volta pelo log e sobe de novo (D-237)',async()=>{
+  const xid=L().players[7].id,eu=euId(L());
+  A.estSet({dataset:{pid:xid,k:'est',v:'A',ctx:'stats'}});await sleep(1500);
+  /* o estrago de antes da correcao: a linha no banco perdeu o voto (o log nao) */
+  const row=srv(ligaId),pr=DB.players.find(p=>p.league_id===ligaId&&p.id===xid);
+  const d=JSON.parse(JSON.stringify(pr.data));delete d.est;row.version++;pr.data=d;pr.v=row.version;emit('UPDATE',row);
+  await sleep(2500);
+  ok('a tela tem o voto',(P(L(),xid).est||[]).some(o=>o.by===eu&&o.v==='A'),JSON.stringify(P(L(),xid).est));
+  ok('o banco tem o voto de novo',(DB.players.find(p=>p.id===xid).data.est||[]).some(o=>o.by===eu&&o.v==='A'),JSON.stringify(DB.players.find(p=>p.id===xid).data.est));
 });
 
 console.log('\n[sync] tempo real');

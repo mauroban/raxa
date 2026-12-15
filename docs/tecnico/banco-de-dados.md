@@ -220,6 +220,8 @@ Tudo o que envolve membro é do admin, e cada ação vira linha no `audit_log`:
 outro (`ordT = ref || at || t`). Nada é apagado: o estado de uma pessoa numa data é o último evento
 dela. O `at` (hora do evento no
 servidor, que define a fila de espera) é carimbado em `save_parts` quando a linha chega sem ele;
+(Jogador: os votos de estilo `est`/`mov` — `[{by, v, ts}]` — são **preservados** por `save_parts` quando a
+linha chega sem a chave, de app antigo; votos retirados chegam como `[]`, D-237.)
 `league_delta` devolve a entidade como as outras (`rsvps`), e `save_parts` devolve as linhas
 gravadas na versão nova (`rsvps`) para o aparelho trocar o relógio local pelo do servidor. A
 espera não existe no banco: é derivada de `at` e do máximo em `leagues.cfg.chamada` (que também guarda `abre` em dias e `abreHora`, D-184). No alvo

@@ -274,6 +274,7 @@ Um arquivo por tema; dentro de cada um, as decisões em ordem de número (que é
 - [D-104](dados-sync-e-codigo.md#d-104) · Consistência acima de tudo: o mesmo lance conta uma vez, e sem sinal há 20 s é só leitura
 - [D-116](dados-sync-e-codigo.md#d-116) · Documentação dividida por assunto em `docs/`, decisões em arquivos por tema
 - [D-176](dados-sync-e-codigo.md#d-176) · Edição pendente do jogador (apelido, descrição, opinião) se mescla por campo com a linha que chega do servidor, em vez de sumir
+- [D-237](dados-sync-e-codigo.md#d-237) · Votos de estilo apagados por app antigo: o banco preserva `est`/`mov`, a entrada no gol para de alternar (fim da regravação em massa) e os votos voltam pelo log
 
 ### [Produto e negócio](produto-e-negocio.md)
 

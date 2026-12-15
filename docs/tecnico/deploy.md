@@ -30,6 +30,11 @@ Tempo total: ~10 minutos.
    `profiles` ao próprio perfil (username é metade da credencial), remove o
    `save_league` legado e faz `migrate_league` sair antes do lock quando a
    liga já migrou (senão toda leitura serializava os aparelhos do racha).
+   **14/12/2026 (D-237):** `save_parts` passou a **preservar os votos de estilo**
+   (`est`/`mov`) quando a linha do jogador chega sem esses campos — é o que um
+   app aberto desde antes de 09/12 manda, e apagava os votos de todo mundo.
+   Rodar o `schema.sql` de novo; até lá a proteção do banco não vale (a
+   correção do app já diminui muito o risco).
 
 3. **Authentication → Sign In / Providers → Email**:
    - **Confirm email**: **desligado**  ← sem isso ninguém entra, porque o e-mail é fictício

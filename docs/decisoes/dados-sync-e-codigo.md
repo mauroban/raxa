@@ -269,3 +269,31 @@ partida é rara e feita por uma pessoa; fica como está, linha inteira).
 `scripts/sync.py` ("apelido editado aqui sobrevive a opiniao gravada la", "opiniao dada aqui
 sobrevive ao apelido mudado la") · [Contas §Ficha](../produto/contas-e-permissoes.md) ·
 [Protótipo](../tecnico/prototipo.md).
+
+<a id="d-237"></a>
+### D-237 · Votos de estilo apagados por app antigo: banco preserva, regravação em massa acaba, log repõe
+**14/12/2026.** Na "Racha de sábado", 13 votos de estilo (09/12 e 11/12) estavam no registro de
+correções mas tinham sumido dos jogadores — inclusive de quem não jogou no período. Duas causas
+juntas:
+1. **Regravação em massa.** A entrada no gol de quem não é goleiro saía 1500 na carga (`migPlayer`)
+   e 1300 no recálculo (`consolida`, improviso no gol, D-110). Como `L/G.base` vai para o banco, o
+   valor alternava e quase toda gravação (presença, gol, reabrir o app) subia ~o elenco inteiro.
+2. **App antigo.** Um celular com a versão de antes dos votos (app aberto desde antes de 09/12)
+   não conhece `est`/`mov`: na regravação em massa mandava os jogadores sem eles, e o `save_parts`
+   trocava a linha inteira — os votos de todos sumiam.
+
+Correção: (a) `migPlayer` usa a mesma regra do `consolida` — a entrada não alterna mais e a
+gravação volta a subir só o que mudou; (b) `save_parts` **preserva** `est`/`mov` quando a linha
+chega sem a chave; para isso o app manda `[]` quando os votos de um jogador são retirados (antes o
+campo sumia); (c) `reporVotos`, no `normalize`: o último registro de cada (jogador, quem votou,
+critério) que diz "votou" e não está no jogador volta para ele, e a linha sobe — só acrescenta,
+voto retirado não volta. Os 13 votos da Racha de sábado voltam assim.
+**Por quê:** consistência acima de tudo (D-104): um toque que gravou não pode sumir em silêncio.
+**Descartado:** `save_parts` mesclar a linha inteira (`data || excluded.data` — campos antigos nunca
+sairiam); forçar recarga de apps velhos (não há como alcançar um app já aberto; fica como ideia);
+tirar `base` dos fatos do jogador (é derivado, mas mudar o formato agora era maior que o problema).
+**Onde:** `migPlayer`, `reporVotos`, `REPOSTOS`, `playerFacts`, `A.estSet`, `mesclaJogador`,
+`applyDelta` (`index.html`) · `save_parts` (`supabase/schema.sql`) · `scripts/sync.py` ("app antigo
+grava o jogador sem est/mov", "voto que sumiu do banco volta pelo log") · `scripts/smoke.py` (estilo,
+estado antigo) · [Fluxo do racha](../produto/fluxo-do-racha.md) ·
+[Banco de dados](../tecnico/banco-de-dados.md) · [Deploy](../tecnico/deploy.md).

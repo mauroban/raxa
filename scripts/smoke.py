@@ -743,10 +743,12 @@ step('estilo de jogo: voto na ficha, no cartao e em Stats; some do Stats depois 
   if(!p.mov||p.mov[0].v!=='P'||p.est.length!==1)throw new Error('movimentacao nao gravou separada da posicao');
   if(!/Movimentação: <b>mais parado<\/b>/.test(els['#sheet'].innerHTML))throw new Error('ficha nao mostrou a movimentacao');
   if(!playerFacts(p).mov)throw new Error('a movimentacao tem que ir para o servidor');
-  A.estSet({dataset:{pid:p.id,k:'est',v:'A',ctx:'ficha'}});if(p.est)throw new Error('tocar de novo devia tirar o voto');
-  A.estSet({dataset:{pid:p.id,k:'mov',v:'P',ctx:'ficha'}});if(p.mov)throw new Error('tocar de novo devia tirar o voto de movimentacao');
+  A.estSet({dataset:{pid:p.id,k:'est',v:'A',ctx:'ficha'}});if(!Array.isArray(p.est)||p.est.length)throw new Error('tocar de novo devia tirar o voto (e deixar [], D-237)');
+  A.estSet({dataset:{pid:p.id,k:'mov',v:'P',ctx:'ficha'}});if(!Array.isArray(p.mov)||p.mov.length)throw new Error('tocar de novo devia tirar o voto de movimentacao');
+  if(!Array.isArray(playerFacts(p).est))throw new Error('voto retirado sobe como [] para o banco tirar (D-237)');
   /* o voto vai para o servidor so de quem tem; quem nao tem nao muda (sem upload em massa) */
-  if('est' in playerFacts(p)||'mov' in playerFacts(p))throw new Error('sem voto, o fato do jogador nao pode ganhar os campos de estilo');
+  {const nunca=l.players.find(x=>!('est' in x)&&!('mov' in x));
+   if(nunca&&('est' in playerFacts(nunca)||'mov' in playerFacts(nunca)))throw new Error('quem nunca teve voto nao pode ganhar os campos de estilo (seria upload em massa)');}
   /* cartao de opinioes: a linha do estilo so na linha, e nao passa para a proxima pessoa */
   S.ui.opRole='L';A.opIr({dataset:{pid:p.id,r:'L'}});
   if(!new RegExp('data-a="estSet" data-pid="'+p.id+'" data-k="est"[^>]*data-ctx="op"').test(els['#sheet'].innerHTML)||!new RegExp('data-a="estSet" data-pid="'+p.id+'" data-k="mov"[^>]*data-ctx="op"').test(els['#sheet'].innerHTML))throw new Error('o cartao devia ter os dois criterios de estilo');
@@ -2696,7 +2698,7 @@ step('carregar estado antigo e renderizar',()=>{
   if(!p.L||!p.G)throw new Error('nao migrou para duas trilhas');
   if(p.L.elo!==1520||p.L.games!==3)throw new Error('perdeu o historico na migracao');
   if(p.G.def||p.G.games!==0)throw new Error('quem nunca pegou no gol nao pode ter patente de goleiro');
-  if(p.G.elo!==1500)throw new Error('sem patente, a valencia entra no nivel padrao (1500), nao na patente da linha');
+  if(p.G.elo!==entradaImproviso(1500))throw new Error('sem patente no gol, quem nao e goleiro entra no improviso (D-110/D-237), nao na patente da linha');
 });
 
 console.log(fails?'\n*** '+fails+' TELA(S) QUEBRADA(S) ***':'\nSMOKE OK: nenhuma tela quebrou');
