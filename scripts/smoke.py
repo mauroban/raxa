@@ -198,6 +198,18 @@ step('trocar o goleiro pelo do outro lado (toque no 🧤 e no outro 🧤): os do
   if(!c.lineups[0].includes(a)||!c.lineups[1].includes(b)||c.lineups[0].includes(b)||c.lineups[1].includes(a))
     throw new Error('undo nao devolveu as escalacoes');
 });
+step('ao vivo: o gol aparece no nome de quem marcou e o ↩ escreve o lance (D-236)',()=>{
+  const c=L().live.cur,eventos=c.events.length;
+  const quem=c.lineups[0].find(id=>id!==c.gks[0]);
+  A.goal({dataset:{s:'0'}});A.scorer({dataset:{id:quem}});closeSheet();render();
+  const h=els['#app'].innerHTML,nome=nameOf(L(),quem).split(' ')[0];
+  if(!new RegExp('data-id="'+quem+'"[\\s\\S]{0,400}?class="pg"').test(h))throw new Error('o ⚽ nao apareceu no nome de quem marcou');
+  if(!new RegExp('data-a="undo"[^>]*>[\\s\\S]{0,300}?Gol '+nome).test(els['#bar'].innerHTML))throw new Error('o ↩ devia dizer "Gol '+nome+'"');
+  A.undo();
+  if(c.events.length!==eventos)throw new Error('undo nao tirou o gol');
+  if(!/Desfeito: Gol /.test(els['#toast'].textContent||els['#toast'].innerHTML))throw new Error('o toast devia dizer o que voltou');
+  if(eventos===0&&/data-a="undo"/.test(els['#bar'].innerHTML))throw new Error('sem lance na partida o ↩ nao aparece');
+});
 step('goleiro foi embora: gol vazio, alguem do time improvisa e a vaga da linha fica marcada; quem esta fora entra nela',()=>{
   const lv=L().live,c=lv.cur,g=c.gks[1],cheio=c.lineups[1].length;
   onDrop(g,{dataset:{dropZone:'leave'}});          // o goleiro do lado B foi embora

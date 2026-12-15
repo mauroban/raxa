@@ -240,6 +240,8 @@ Um arquivo por tema; dentro de cada um, as decisões em ordem de número (que é
 - [D-141](contas-e-permissoes.md#d-141) · O papel de cada membro (Admin/Moderador/Lançador) só aparece para moderador ou acima
 - [D-233](contas-e-permissoes.md#d-233) · Ver a partida inteira é de todo membro (só leitura, sem Elo); Revisar continua do admin
 - [D-234](contas-e-permissoes.md#d-234) · Dar papel a perfil sem conta avisa que só vale depois de vincular
+- [D-235](interface.md#d-235) · Leitura no sol: contraste medido nos dois temas, borda onde se toca, título de seção na fonte do placar, aba ativa em tinta
+- [D-236](interface.md#d-236) · Partida ao vivo: ⚽ no nome de quem marcou (sem o nível), ↩ escreve o lance que desfaz, Refazer times discreto
 - [D-207](contas-e-permissoes.md#d-207) · Vincular conta é um caminho só (`vinculaConta`): "Sou eu" e "criar meu jogador" também fazem o primeiro vinculado (e o dono) virar admin
 - [D-209](contas-e-permissoes.md#d-209) · Convite pendente abre em Criar conta só na primeira vez; tocar em Entrar vale (antes voltava para Criar e quem já tinha conta não entrava)
 - D-164 · *(desfeita em 2026-09-14, no mesmo dia)* senha redefinida pelo dono da liga — o dono de qualquer liga passaria a entrar na conta pessoal de um membro; conta é pessoal, não da liga

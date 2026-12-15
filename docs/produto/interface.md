@@ -17,7 +17,7 @@ De baixo para cima, o que não sai do lugar:
 
 | Faixa | Altura | O que é |
 |---|---|---|
-| **Navegação** (5 abas: Racha · Stats · Jogadores · Jogos · Ajustes) | 60 px + área segura do iPhone | Fixa embaixo, onde o polegar chega. Ícone em cima, rótulo de 12 px embaixo. Ponto vermelho na aba Racha = racha ao vivo; ponto verde em Jogadores = opiniões pendentes. |
+| **Navegação** (5 abas: Racha · Stats · Jogadores · Jogos · Ajustes) | 60 px + área segura do iPhone | Fixa embaixo, onde o polegar chega. Ícone em cima, rótulo de 12,5 px embaixo; **a aba ativa é um bloco em tinta cheia** (D-235). Ponto vermelho na aba Racha = racha ao vivo; ponto verde em Jogadores = opiniões pendentes. |
 | **Barra de ação** (só quando há ação principal) | 54 px de botão + 10 px de folga em cima e embaixo | Logo acima da navegação. É onde vive a **ação primária** da tela: Iniciar racha, Montar times (N), Começar racha, Começar partida, Fim · placar, Encerrar racha. No máximo **dois botões** lado a lado (secundário à esquerda, primário à direita) mais, na partida, o ↩ de 62 px. |
 | **Conteúdo** | o resto, rolável | Cards de 14 px de padding e 10 px entre eles, largura total até 640 px (no computador o app é uma coluna centrada). Folga de 12 px nas laterais. |
 | **Filtro de Stats** (só na aba Stats) | 36 px por seletor + 6 px entre eles: 2 a 3 linhas (Jogador/Racha, período, e setas ‹ › com Linha/Gol na mesma linha) | Fixo no topo da aba enquanto o conteúdo rola (D-185). Por isso nenhum título repete o período: "Rankings", não "Rankings em 2026". |
@@ -45,7 +45,7 @@ badge cabem ao lado dos números (D-204).
 | Elemento | Tamanho | Regra |
 |---|---|---|
 | Botão da barra de ação | 54 px de altura, fonte 17 px | uma ação = um toque; o rótulo diz o resultado ("Fim · Empate 1-1", "Montar times (14)") |
-| Botão normal (`.btn`) | 48 px | primário (tinta) ou fantasma (`ghost`, cinza claro) |
+| Botão normal (`.btn`) | 48 px | primário (tinta cheia) ou secundário (`ghost`: fundo do card com **contorno de 1,5 px** em `--edge`, 3:1 — D-235); o raro e perigoso pode ser só texto sublinhado (`.btn.quiet`, ex.: Refazer times) |
 | Botão pequeno (`.btn.sm`) | 38 px, fonte 13,5 px | dentro de cards e folhas; nunca é a ação principal da tela |
 | Campo de texto | 48 px; nos Ajustes 40 px | fonte **16 px** sempre (abaixo disso o iPhone dá zoom ao focar) |
 | Chip de nome (presença, quem sou) | 42 px, 2 colunas, 6 px de folga | nome em 13 px com reticências; badge compacto à direita; 🧤 de 38 × 42 ao lado |
@@ -54,7 +54,9 @@ badge cabem ao lado dos números (D-204).
 | Linha de lista (ranking, contas) | 52 px | nome 15 px + uma linha de meta em 11 px; seta › à direita |
 | Linha de racha (aba Jogos) | 60 px | data, jogadores, partidas, gols; faixa verde à esquerda quando "VOCÊ" jogou |
 | Placar na partida | numeral 52 a 76 px (14 % da largura), bloco de 96 a 148 px | o bloco inteiro é o botão de gol |
-| Rótulo de seção (`.k`) | 11 px maiúsculo | em cima de cada bloco, sem texto de ajuda embaixo |
+| Título de seção (`.k`, `.k2`) | **15 px na fonte do placar**, maiúsculo, em tinta cheia (D-235) | em cima de cada bloco, sem texto de ajuda embaixo; dentro de campo (`label.f`) é texto de 12 px apagado |
+| Unidade de número (tiles, rankings, ritmo) | 11,5 px, texto normal, só a 1ª letra maiúscula | "Partidas", "Gols do gol" — o número é o grande, a unidade não grita |
+| Texto mínimo | **11 px** | nada abaixo disso; metadado de linha em 12,5 px |
 | Segmentado (`.seg`) | 36 px | filtros de Stats e Linha/Gol |
 | Interruptor (`.sw`) | trilha 46 × 28 px; área de toque 52 × 34 px (borda transparente) | só em folhas e Ajustes |
 | Alvo de toque mínimo | **32 px** de altura (medido pelo `visual.py`) | 44 px para tudo que é da quadra (gol, presença, fim) |
@@ -94,8 +96,8 @@ goleiros à parte (quando há) · times em 2 colunas com badge e contador n/n ·
 Barra: **Voltar · Começar racha**.
 
 **Partida ao vivo** — relógio + alvo + pausa/cancelar · duas colunas: **placar (botão de gol)**,
-goleiro, linha · aviso de gol sem autor (quando há) · fila: *entram no próximo* / *depois* ·
-Chegou · Foi embora · Refazer times · gols do jogo (com ✕). Barra: **↩ · Fim · resultado**.
+goleiro, linha — cada nome com o ⚽ dos gols desta partida, sem o nível (D-236) · aviso de gol sem autor (quando há) · fila: *entram no próximo* / *depois* ·
+**Chegou · Foi embora** (46 px, meia largura cada) · *Refazer times* (texto, à direita) · gols do jogo (com ✕). Barra: **↩ com o lance escrito** (só quando há lance) **· Fim · resultado**.
 
 **Próxima partida** — placar registrado + *Voltar a partida* · resumo de quem sai e entra · *Próxima partida* com **⇄ Trocar lado** à direita (espelha as colunas, do aparelho, D-218) · os dois
 lados (chance, "fica", ▲ quem entra) · reserva de goleiro · fila · Chegou · Foi embora · Refazer ·
@@ -169,6 +171,12 @@ partida, níveis, confirmação), Aparência e *Sair da liga*.
 8. **Admin e lançador veem mais, no mesmo lugar.** O que o papel não pode fazer não aparece — sem
    botão desabilitado e sem cadeado.
 9. **Testar em 360 px** antes de considerar pronto: `python scripts/visual.py` e olhar o print.
+10. **Contraste de sol (D-235).** Texto ≥ 4,5:1 contra o fundo em que está (card, fill e fundo da
+    página), nos dois temas; contorno de campo e de botão secundário ≥ 3:1. Use `--mute` para
+    texto apagado e `--mute2` só para o que pode sumir sem perda — os dois passam. Onde se toca
+    tem borda; fundo cinza sozinho não separa nada no sol.
+11. **Mostre o que o toque fez, no lugar do toque.** O gol aparece no nome de quem marcou; o ↩
+    diz o que desfaz; o toast repete. Ação que não diz o que faz não entra na quadra (D-236).
 
 ## 6. Sugestões de melhoria (não feitas — para decidir)
 

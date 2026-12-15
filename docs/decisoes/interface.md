@@ -606,3 +606,57 @@ partida inteira).
 **Onde:** `espelho`, `trocaLado`, CSS `.esc2.inv`/`.foragrid.inv`, `viewProxima`, `viewJogo` em
 `index.html` · `scripts/smoke.py` (passo "D-218") · `scripts/visual.py` (tela 30) ·
 [Fluxo do racha §3](../produto/fluxo-do-racha.md) · [Interface §4](../produto/interface.md).
+
+<a id="d-235"></a>
+### D-235 · Leitura no sol: contraste medido, borda onde se toca, título na fonte do placar
+**Quando:** 2026-12-14.
+**O quê:** passada de contraste nos dois temas, sem trocar a identidade (quadra ao sol, coletes,
+Big Shoulders Display + Archivo). Tokens: fundo `#DCE4D0` (o card branco descola, 1,3:1), tinta
+`#0B1A12`, `--mute` `#46564C` (7,8:1 no card, 6,0:1 no fundo), `--mute2` `#56655C` (6,2:1 / 4,7:1),
+verde `#17703A`, vermelho `#B42318`, ouro `#8A5E00`, e um token novo, `--edge` (`#7F8C83`; escuro
+`#6E7D73`), o contorno de 3:1 de campo e botão secundário. Escuro: `--mute` `#AAB9AF` (8,4:1),
+`--mute2` `#8A998F` (5,7:1) e coletes verde/vermelho/azul fechados (`#17803F`, `#D03A22`,
+`#2A62CF`) para o nome branco passar de 4,5:1. Hierarquia: botão principal em tinta cheia;
+secundário com fundo do card e contorno de 1,5 px; o raro vira texto (`.btn.quiet`). Cards com
+borda fina no lugar da sombra quase invisível, raio 16 px. Chips de lista com borda; presença
+marcada com borda verde de 2 px e nome em negrito. Títulos de seção (`.k`, `.k2`) na fonte do
+placar, 15 px, em tinta cheia; unidades de número (tiles, ritmo, rankings) em texto normal de
+11,5 px com a 1ª maiúscula; nada abaixo de 11 px. Aba ativa da navegação vira bloco de tinta.
+Na coluna do time, o nome fica à esquerda e não passa mais por baixo do "−" em 360 px.
+**Por quê:** medição antes da mudança: `--mute2` dava 2,3–2,9:1 no claro e 3,5:1 no escuro
+(reprova AA); `--mute` sobre o fundo da página, 4,6:1; nome branco no colete verde escuro, 3,3:1;
+botão, chip e campo eram cinza sobre branco a 1,1:1 — no sol não se via onde um botão terminava,
+e o campo de texto não tinha borda nenhuma. Os rótulos de 11 px maiúsculos e cinza, iguais para
+título e para unidade, apagavam a hierarquia: tudo pesava o mesmo.
+**Descartado:** trocar a paleta ou as fontes (a identidade funciona; o problema era de contraste
+e de peso); contorno de 3:1 em todo chip (pesado demais numa grade de 18 nomes — chip leva borda
+leve, campo e botão a de 3:1); a barra fina em cima da aba ativa (some no sol).
+**Onde:** `index.html` (`:root`, `:root[data-theme="escuro"]` e o bloco "Leitura no sol (D-235)"
+no fim do `<style>`) · [Interface §2 e regra 10](../produto/interface.md) · `scripts/visual.py`
+(sem sobreposição nem estouro em 360/500 px) · contraste medido à mão (sem teste automático).
+
+<a id="d-236"></a>
+### D-236 · Partida ao vivo: o gol no nome, o ↩ diz o que desfaz, o raro fica pequeno
+**Quando:** 2026-12-14.
+**O quê:** três mudanças na tela onde se registra tudo. (1) Na partida ao vivo, o chip de cada
+jogador (em quadra e na fila) mostra os **gols desta partida** — ⚽ por gol, ⚽ vermelho no gol
+contra (D-107), e de 4 em diante ⚽ e o número — e **não mostra o nível**. (2) O ↩ da barra
+escreve o lance que desfaz (`Gol Igor`, `Contra Igor`, `Troca Mauro`, `Entra X`, `Sai X`,
+`Gol: X`, `Pausa`, `Retomada`) e só aparece quando a partida tem lance; o toast diz "Desfeito:
+…". (3) `＋ Chegou` e `Foi embora` viram dois botões de 46 px lado a lado; **Refazer times** desce
+para um texto sublinhado à direita.
+**Por quê:** foco em quão fácil é registrar e conferir. O gol marcado ia para a lista "Gols", lá
+embaixo, atrás da barra do Fim — quem marcou não via o que entrou. O ↩ era um ícone mudo, e numa
+partida sem lance ele oferecia apagar a anterior. O nível (o badge "I" cinza em 18 nomes) não
+serve para marcar gol nem trocar alguém e era o maior ruído da tela; no lugar dele entra a
+informação da partida, então o chip não fica vazio. Refazer times é raro e mexe em tudo, e tinha
+o mesmo peso de Chegou e Foi embora.
+**Descartado:** lista de gols dentro de cada coluna, sob o placar (aperta 146 px de coluna e
+repete o que o ⚽ no nome já diz); número de posição na fila no lugar do nível (o corte "entram no
+próximo" já diz o que importa — D-129); menu "⋯" só para o Refazer times (um alvo a mais para uma
+ação só).
+**Onde:** `golsNoNome`, `lanceTxt`, `escCol` (`extra.noDot`, `extra.gols`), `viewJogo`, `barFor`
+(o ↩), `A.undo` (toast), CSS `.pg`, `.acts2`, `.actsq`, `.btn.quiet`, `.bar .btn.undo` em
+`index.html` · [Fluxo do racha](../produto/fluxo-do-racha.md) · [Interface §4 e regra 11](../produto/interface.md)
+· `scripts/smoke.py` cobre o desfazer (pela ação, sem depender do botão); a tela entra no
+`scripts/visual.py` (tela 3).

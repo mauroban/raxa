@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#E3E9D9">
+<meta name="theme-color" content="#DCE4D0">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Níveis e times equilibrados para futsal, fut7, society e pelada. Marque quem chegou, os times saem sozinhos e cada partida se registra com um toque.">
 <!-- Instalável na tela inicial (Android/Chrome): o manifesto vai embutido para continuar sendo uma página só. -->
@@ -23,15 +23,16 @@
   /* ---- QUADRA AO SOL (padrão) ----
      papel esverdeado de quadra descoberta, tinta quase preta, giz branco.
      As cores fortes são só dos coletes: verde, vermelho, azul e amarelo.   */
-  --bg:#E3E9D9; --bg2:#FFFFFF; --panel:#FFFFFF; --panel2:#EEF2E5;
-  --line:rgba(15,31,22,.10); --line2:rgba(15,31,22,.18); --fill:#F1F4EC;
-  --chalk:#0F1F16; --mute:#5A6A5F; --mute2:#8E9A92;
+  --bg:#DCE4D0; --bg2:#FFFFFF; --panel:#FFFFFF; --panel2:#E6ECDC;
+  --line:rgba(11,26,18,.13); --line2:rgba(11,26,18,.24); --fill:#EAEFE2;
+  --edge:#7F8C83;                  /* contorno de campo e botão secundário: 3:1 no card e no fill (D-235) */
+  --chalk:#0B1A12; --mute:#46564C; --mute2:#56655C;
   --onink:#F3F7EE;                 /* texto em cima da tinta (botão principal) */
   /* coletes: A verde · B vermelho · C azul · D amarelo (nomes antigos mantidos) */
-  --lime:#1C7A3A; --lime2:#14602D; --coral:#D2381F; --cyan:#1E5BC6; --white:#B08400;
-  --bibA:#1C7A3A; --bibB:#D2381F; --bibC:#1E5BC6; --bibD:#F2C21B;
-  --gold:#A06E00;
-  --ok:#1C7A3A; --bad:#C62828;
+  --lime:#17703A; --lime2:#14602D; --coral:#C2341C; --cyan:#1A52B8; --white:#B08400;
+  --bibA:#1C7A3A; --bibB:#C9361D; --bibC:#1E5BC6; --bibD:#F2C21B;
+  --gold:#8A5E00;
+  --ok:#17703A; --bad:#B42318;
   --glow:none;
   --r:14px;
   --toph:0px; --navh:calc(60px + env(safe-area-inset-bottom));
@@ -41,12 +42,13 @@
 }
 :root[data-theme="escuro"]{
   /* ---- QUADRA À NOITE: refletor, tinta vira giz ---- */
-  --bg:#0B1410; --bg2:#101A15; --panel:#13201A; --panel2:#1A2820;
-  --line:rgba(230,242,232,.08); --line2:rgba(230,242,232,.16); --fill:#1A2620;
-  --chalk:#ECF3EC; --mute:#93A398; --mute2:#66756C;
-  --onink:#0B1410;
+  --bg:#08110D; --bg2:#0F1915; --panel:#131E19; --panel2:#1C2923;
+  --line:rgba(230,242,232,.11); --line2:rgba(230,242,232,.22); --fill:#1C2923;
+  --edge:#6E7D73;
+  --chalk:#F2F7F2; --mute:#AAB9AF; --mute2:#8A998F;
+  --onink:#08110D;
   --lime:#4ADE80; --lime2:#22C55E; --coral:#FF6B4A; --cyan:#6AB0FF; --white:#FFD23F;
-  --bibA:#22A354; --bibB:#E0492F; --bibC:#2F6FE0; --bibD:#F2C21B;
+  --bibA:#17803F; --bibB:#D03A22; --bibC:#2A62CF; --bibD:#F2C21B;
   --gold:#FFC53D;
   --ok:#4ADE80; --bad:#FF5F5F;
 }
@@ -986,6 +988,77 @@ button.rk2{cursor:pointer;min-height:44px} button.rk2:active{opacity:.65}
 .toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px}
 .toast.act button{font:inherit;color:inherit;background:transparent;border:1.5px solid currentColor;border-radius:8px;padding:6px 10px;cursor:pointer;white-space:nowrap}
 
+
+/* ================= Leitura no sol (D-235) =================
+   Mais contraste sem trocar a identidade: borda de verdade onde se toca,
+   títulos de seção na fonte de placar em tinta cheia, números com unidade em
+   texto normal (sem caixa alta), nada abaixo de 11 px.                      */
+.card{border:1px solid var(--line);box-shadow:none;border-radius:16px}
+.team{border:1px solid var(--line);box-shadow:none}
+/* títulos de seção: a fonte do placar, em tinta cheia — o cartão tem cabeçalho */
+.k,.k2{font-family:var(--disp);font-weight:800;font-size:15px;letter-spacing:.04em;color:var(--chalk);line-height:1.1}
+.k2{margin:18px 0 6px}
+label.f .k,.lv2 button .k,.esc2 .col .res .k{font-family:var(--body);font-weight:700;font-size:12px;letter-spacing:.03em;text-transform:none;color:var(--mute)}
+.livetop .meta .k{font-size:15px;color:var(--mute)}
+/* unidade do número: texto normal, apagado, com a primeira letra maiúscula */
+.tile span,.stat span,.hl .t,.posc span,.rate span,.ring .rl,.ved .r span,.lvtl .lab{
+  font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:600;font-size:11.5px;color:var(--mute)}
+.tile span::first-letter,.stat span::first-letter,.rate span::first-letter,.ring .rl::first-letter,.ved .r span::first-letter,.lvtl .lab::first-letter,.posc span::first-letter{text-transform:uppercase}
+.tiles.five .tile span{font-size:10.5px;letter-spacing:0}
+.tile{background:var(--fill);border:1px solid var(--line)}
+.tile::before{height:4px}
+.tile b{color:var(--chalk)}
+/* botões: primário em tinta; secundário com contorno de 3:1, não mancha cinza */
+.btn,.btn.ghost,.card .btn.ghost,.sheet .btn.ghost{background:var(--panel);border:1.5px solid var(--edge)}
+.btn.pri{background:var(--chalk);border-color:var(--chalk)}
+.btn.ok{border-width:1.5px}
+.btn.danger{border-color:var(--bad)}
+.bar .btn.ghost{background:var(--panel);border-color:var(--edge)}
+input,textarea,select{background:var(--panel);border:1.5px solid var(--edge)}
+input:focus,textarea:focus{border-color:var(--chalk);box-shadow:0 0 0 1.5px var(--chalk) inset}
+.seg,.tabs{background:var(--fill);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button,.tabs button{color:var(--mute);font-weight:600}
+/* o que se toca em lista: preenchido E com borda, para ver onde um termina */
+.pchip,.tp,.esc2 .pl,.gktog,.oprowb,.opopt{border-color:var(--line2)}
+.pchip.on{background:color-mix(in srgb,var(--ok) 16%,var(--panel));border:2px solid var(--ok)}
+.pchip.on .nm{font-weight:700}
+.gktog{filter:grayscale(1) opacity(.7)}
+.tp.sel,.esc2 .pl.sel{border-color:var(--chalk)}
+/* metadados: nunca abaixo de 11px */
+.rank .meta,.rachaRow .meta,.mrow .l2,.evr .meta,.grow .gm{font-size:12.5px;color:var(--mute)}
+.chartx span,.lvtl .dt,.chartx span small{font-size:11px}
+.rk3 .val small,.rk2 .val small,.sumrow .val small{font-size:11px}
+.flag,.mine{font-size:11px}
+/* navegação: aba ativa em tinta cheia com a barra grossa; as outras legíveis */
+.nav{border-top:1px solid var(--line2)}
+.nav button{color:var(--mute);font-size:12.5px}
+.nav{padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px}
+.nav button{border-radius:12px}
+.nav button.on{color:var(--onink);background:var(--chalk);font-weight:800}
+.nav button.on svg{stroke-width:2.3}
+.nav button.on::before{display:none}
+.nav button.on .navdot{box-shadow:0 0 0 2px var(--chalk)}
+.stat span{display:block}
+/* linhas de lista dentro do card: separador visível */
+.rank,.rachaRow,.mrow,.rk,.rk2,.rk3,.evr,.grow,.sumrow,.goalrow,.trow{border-color:var(--line)}
+.secthd .ct{color:var(--mute)}
+.corte{font-family:var(--disp);font-weight:800;font-size:13px;letter-spacing:.05em;color:var(--mute)}
+.lvedit .lbl{font-family:var(--disp);font-weight:800;font-size:13px;letter-spacing:.05em;color:var(--mute)}
+.esc2 .col .res .k{font-size:12px}
+
+/* partida ao vivo (D-236): o frequente grande, o raro discreto; ↩ com o lance */
+.acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.acts2 .btn{min-height:46px;font-size:15px}
+.actsq{display:flex;justify-content:flex-end;margin-top:4px}
+.btn.quiet{background:transparent;border-color:transparent;color:var(--mute);min-height:36px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+.bar .btn.undo{flex:0 1 auto;max-width:42%;min-width:62px;padding:0 12px;font-size:14px;gap:6px}
+.bar .btn.undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pg{display:inline-flex;align-items:center;gap:1px;flex:0 0 auto;margin-left:auto;padding-left:4px}
+.pg .gball{font-size:13px;margin:0}
+.pg b{font-family:var(--disp);font-weight:800;font-size:14px;margin-left:2px}
+.tp .pg{margin-left:auto}
+.esc2 .col.team>.side .nm{text-align:left;padding:0 40px 0 4px;min-height:34px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esc2 .col.team>.side .nm{display:block;line-height:34px}
 /* claro: coletes com texto branco precisam de cor fechada — já são; o D amarelo usa tinta */
 :root[data-theme="claro"] .side.d .hint,:root[data-theme="claro"] .side.d .nm{opacity:.85}
 :root[data-theme="escuro"] .card{box-shadow:none}
@@ -4072,13 +4145,14 @@ const pct=x=>Math.round(x*100)+'%';
 function escCol(liga,lv,ids,gk,per,orig,act,extra){
   const pool=lv.gkPool||[];extra=extra||{};
   const linha=ids.filter(id=>id!==gk);
-  const dot=id=>{const p=P(liga,id);if(!p)return '';const r=id===gk?'G':'L';return temPatente(liga,p,r)&&vePat(liga)?patDot(liga,rt(p,r).rank):''};
+  const dot=id=>{if(extra.noDot)return '';const p=P(liga,id);if(!p)return '';const r=id===gk?'G':'L';return temPatente(liga,p,r)&&vePat(liga)?patDot(liga,rt(p,r).rank):''};
+  const gl=id=>extra.gols?extra.gols(id):'';
   const subIc=()=>'';   // sem o ⇄ de substituto: quem entrou leva a seta verde, e só (D-129)
   const tag=id=>extra.tag?extra.tag(id):'';
-  const slot=(id,cls,attrs)=>id?`<button class="pl ${cls} ${lv.sel===id?'sel':''} ${tag(id)?'novo':''} ${tamNome(nameOf(liga,id))}" ${attrs||''}>${dot(id)}<span class="nm">${esc(nameOf(liga,id))}</span>${subIc(id)}${tag(id)}</button>`
+  const slot=(id,cls,attrs)=>id?`<button class="pl ${cls} ${lv.sel===id?'sel':''} ${tag(id)?'novo':''} ${tamNome(nameOf(liga,id))}" ${attrs||''}>${dot(id)}<span class="nm">${esc(nameOf(liga,id))}</span>${gl(id)}${subIc(id)}${tag(id)}</button>`
     :`<button class="pl ${cls} empty ${extra.selVaga?'sel':''}" ${attrs||(act&&act.empty?act.empty:'')}><span class="nm">${cls==='gk'?'🧤 sem goleiro':extra.vaga||(act&&act.empty?'＋ completar':'vaga')}</span></button>`;
   const gkAttrs=act?(typeof act.gk==='function'?act.gk(gk):act.gk):'';
-  let h=gk?`<button class="pl gk ${lv.sel===gk?'sel':''} ${tag(gk)?'novo':''} ${tamNome(nameOf(liga,gk))}" ${gkAttrs}>🧤${dot(gk)}<span class="nm">${esc(nameOf(liga,gk))}</span>${pool.includes(gk)?'<span class="ic" title="rodízio">↻</span>':''}${subIc(gk)}${tag(gk)}</button>`
+  let h=gk?`<button class="pl gk ${lv.sel===gk?'sel':''} ${tag(gk)?'novo':''} ${tamNome(nameOf(liga,gk))}" ${gkAttrs}>🧤${dot(gk)}<span class="nm">${esc(nameOf(liga,gk))}</span>${gl(gk)}${pool.includes(gk)?'<span class="ic" title="rodízio">↻</span>':''}${subIc(gk)}${tag(gk)}</button>`
     :`<button class="pl gk empty ${extra.selGk?'sel':''}" ${gkAttrs}><span class="nm">🧤 ${act?'definir goleiro':'sem goleiro'}</span></button>`;
   /* `per` é o tamanho do time. Com rodízio (per < formato) o goleiro entra
      ALÉM das vagas de linha — venha ele do rodízio ou improvisado do time:
@@ -4227,11 +4301,11 @@ function viewProxima(liga,lv){
     ${soltos.length?`<div class="chips" style="margin-top:8px">${soltos.map(chipFora).join('')}</div>`
       :!descansam.length?'<div class="tiny muted">Ninguém na fila: todo mundo em quadra.</div>':''}
   </div>`:''}
-  <div class="acts3" style="margin-top:10px">
-    <button class="btn sm ghost" data-a="lateSheet">＋ Chegou</button>
-    <button class="btn sm ghost" data-a="leaveSheet" data-drop-zone="leave" title="ou arraste um nome para cá">${bi('exit')} Foi embora</button>
-    <button class="btn sm ghost" data-a="teamsBack">Refazer times</button>
+  <div class="acts2">
+    <button class="btn ghost" data-a="lateSheet">＋ Chegou</button>
+    <button class="btn ghost" data-a="leaveSheet" data-drop-zone="leave" title="ou arraste um nome para cá">${bi('exit')} Foi embora</button>
   </div>
+  <div class="actsq"><button class="btn sm quiet" data-a="teamsBack">Refazer times</button></div>
   ${lv.matchIds.length?todayBlock(liga,lv):''}`;
 }
 
@@ -4262,7 +4336,10 @@ function viewJogo(liga,lv){
      abaixo da escalação diz o próximo passo.                                 */
   const sel=pecaAoVivo(liga,lv,lv.sel);
   const alvoDe=key=>sel&&parAoVivo(sel,pecaAoVivo(liga,lv,key))?' data-alvo="1"':'';
-  const chipFora=o=>`<button class="tp big ${lv.sel===o.id?'sel':''} ${tamNome(nameOf(liga,o.id))}" data-a="subPick" data-id="${o.id}" data-drag="1" data-drop-player="${o.id}"${alvoDe(o.id)}>${dotF(o.id)}<span class="nm">${esc(nameOf(liga,o.id))}${ehGkHoje(lv,o.id)?' 🧤':''}</span></button>`;
+  /* ao vivo o nome leva os gols DESTA partida, não o nível (D-236): quem marcou
+     vê o ⚽ aparecer no próprio nome, onde o olho já está                     */
+  const golsPl=id=>golsNoNome(c,id);
+  const chipFora=o=>`<button class="tp big ${lv.sel===o.id?'sel':''} ${tamNome(nameOf(liga,o.id))}" data-a="subPick" data-id="${o.id}" data-drag="1" data-drop-player="${o.id}"${alvoDe(o.id)}><span class="nm">${esc(nameOf(liga,o.id))}${ehGkHoje(lv,o.id)?' 🧤':''}</span>${golsPl(o.id)}</button>`;
   const nomeSel=sel&&sel.id?esc(nameOf(liga,sel.id)):'';
   const dicaSub=!sel?''
     :sel.kind==='linha'?`Sai ${nomeSel} — toque em quem entra`
@@ -4276,8 +4353,6 @@ function viewJogo(liga,lv){
   const trechos=splitStints(c,Date.now(),liga.cfg,lv.mode||liga.cfg.matchMode);
   const atual=trechos[trechos.length-1];
   const ex=chanceDeLineups(liga,lv,c.lineups,c.gks);
-  /* quem está fora leva o ponto do nível, como todo nome nas outras telas */
-  const dotF=id=>{const p=P(liga,id);if(!p||!vePat(liga))return '';const r=ehGkHoje(lv,id)?'G':'L';return temPatente(liga,p,r)?patDot(liga,rt(p,r).rank):''};
   return `
   <div class="livetop">
     <div class="t num ${c.paused?'pause':''}" id="clk">0:00</div>
@@ -4317,7 +4392,7 @@ function viewJogo(liga,lv){
              :`data-a="subPick" data-s="${s}" data-slot="gk" data-drop-slot="gk:${s}"${alvoDe('gk:'+s)}`,
        pl:id=>`data-a="subPick" data-s="${s}" data-id="${id}" data-drag="1" data-drop-player="${id}"${alvoDe(id)}`,
        empty:`data-a="subPick" data-s="${s}" data-slot="vaga" data-drop-slot="vaga:${s}"${alvoDe('vaga:'+s)}`},
-      {selGk:lv.sel==='gk:'+s,selVaga:lv.sel==='vaga:'+s,vaga:'＋ vaga',tag:tagIn,head:placar(s),cls:'team t'+TEAMCLASS[s===0?c.a:c.b].toUpperCase()})).join('')}
+      {selGk:lv.sel==='gk:'+s,selVaga:lv.sel==='vaga:'+s,vaga:'＋ vaga',tag:tagIn,head:placar(s),noDot:true,gols:golsPl,cls:'team t'+TEAMCLASS[s===0?c.a:c.b].toUpperCase()})).join('')}
     </div>
     ${(()=>{const sem=c.events.filter(e=>e.type==='goal'&&!e.pid);if(!sem.length)return '';
       return `<button class="noauthor" data-a="goalScorer" data-t="${sem[sem.length-1].t}">${bi('warn')} ${pl(sem.length,'gol sem autor','gols sem autor')} — toque para marcar</button>`})()}
@@ -4333,11 +4408,11 @@ function viewJogo(liga,lv){
         :'<div class="tiny muted">Ninguém de fora.</div>'}
     </div>
   </div>
-  <div class="acts3" style="margin-top:10px">
-    <button class="btn sm ghost" data-a="lateSheet">＋ Chegou</button>
-    <button class="btn sm ghost" data-a="leaveSheet" data-drop-zone="leave" title="ou arraste um nome para cá">${bi('exit')} Foi embora</button>
-    <button class="btn sm ghost" data-a="teamsBack">Refazer times</button>
-  </div>`})()}
+  <div class="acts2">
+    <button class="btn ghost" data-a="lateSheet">＋ Chegou</button>
+    <button class="btn ghost" data-a="leaveSheet" data-drop-zone="leave" title="ou arraste um nome para cá">${bi('exit')} Foi embora</button>
+  </div>
+  <div class="actsq"><button class="btn sm quiet" data-a="teamsBack">Refazer times</button></div>`})()}
   ${golsCard(liga,lv,c)}
   ${lv.matchIds.length?todayBlock(liga,lv):''}`;
 }
@@ -4345,6 +4420,14 @@ function mmss(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60
 /* "Time A 2-1" / "empate 1-1" — para confirmações e toasts falarem da partida certa */
 const placarDe=m=>m.result==='draw'?`empate ${m.score[0]}-${m.score[1]}`
   :`${(m.names||[])[m.result]||'?'} ${Math.max(...m.score)}-${Math.min(...m.score)}`;
+/* ⚽ por gol da pessoa nesta partida; gol contra é a mesma bola em vermelho (D-107) */
+function golsNoNome(c,id){
+  const gs=(c&&c.events||[]).filter(e=>e.type==='goal'&&e.pid===id);if(!gs.length)return '';
+  const b=own=>`<i class="gball${own?' own':''}">⚽</i>`;
+  const pro=gs.filter(e=>!e.own).length,contra=gs.length-pro;
+  const parte=(n,own)=>!n?'':n<=3?b(own).repeat(n):b(own)+`<b>${n}</b>`;
+  return `<span class="pg" aria-label="${pl(gs.length,'gol','gols')}">${parte(pro,false)}${parte(contra,true)}</span>`;
+}
 function golsCard(liga,lv,c){
   const gols=c.events.filter(e=>e.type==='goal');
   if(!gols.length)return '';
@@ -5720,10 +5803,24 @@ function barFor(liga){
     :`${c.score[0]>c.score[1]?n[0]:n[1]} ${Math.max(...c.score)}-${Math.min(...c.score)}`;
   /* Nada de "Encerrar racha" ao lado do "Fim": um toque errado com o proximo
      time entrando nao pode acabar com a noite.                              */
-  return `<button class="btn ghost" data-a="undo" style="flex:0 0 62px;padding:13px 0" title="desfazer" aria-label="Desfazer">${bi('undo')}</button>
+  /* o ↩ diz o que desfaz (D-236); sem lance nesta partida ele some — apagar a
+     anterior mora em "Desfazer a última", com o placar escrito              */
+  const ult=lanceTxt(liga,c);
+  return `${ult?`<button class="btn ghost undo" data-a="undo" aria-label="Desfazer ${esc(ult)}">${bi('undo')}<span>${esc(ult)}</span></button>`:''}
     <button class="btn pri" data-a="endMatch">${bi('check')} Fim · ${esc(txt)}</button>`;
 }
 
+/* o último lance da partida, em duas ou três palavras: é o rótulo do ↩ e do "Desfeito" */
+function lanceTxt(liga,c){
+  const ev=c&&c.events&&c.events[c.events.length-1];if(!ev)return '';
+  const nm=id=>id?nameOf(liga,id).split(' ')[0]:'';
+  if(ev.type==='goal')return ev.pid?(ev.own?'Contra '+nm(ev.pid):'Gol '+nm(ev.pid)):'Gol';
+  if(ev.type==='sub')return ev.in&&ev.out?'Troca '+nm(ev.in):ev.in?'Entra '+nm(ev.in):'Sai '+nm(ev.out);
+  if(ev.type==='gk')return ev.id?'Gol: '+nm(ev.id):'Goleiro';
+  if(ev.type==='pause')return 'Pausa';
+  if(ev.type==='resume')return 'Retomada';
+  return 'Lance';
+}
 /* ---------- relógio ---------- */
 let clockTimer=null,alvoAvisado=null,audioCtx=null;
 /* O apito precisa de um gesto do usuário para o navegador liberar o áudio:
@@ -6706,6 +6803,7 @@ const A={
       if(!confirm(`Nada para desfazer nesta partida. Apagar a partida anterior (${placarDe(m)}) do histórico?`))return;
       return A.delMatch({dataset:{id:mid,ok:'1'}});
     }
+    const desfeito=lanceTxt(l,c);
     const ev=c.events.pop();
     if(ev.type==='goal')c.score[ev.side]--;
     if(ev.type==='sub'){
@@ -6739,7 +6837,7 @@ const A={
       c.gks=ant?[...ant]:[...(c.startGks||c.gks)];
       if(ev.type==='gk'&&!ev.mv)aplicaMv(c.lineups,movesGk(c.lineups,c.gks));  // evento da versão antiga
     }
-    save();render();toast('Desfeito');
+    save();render();toast('Desfeito: '+desfeito);
   },
   /* Substituição por toque, sem folha (D-103): o primeiro toque marca (um nome
      de linha, o goleiro, alguém de fora, o gol vazio ou uma vaga de linha), o
