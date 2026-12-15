@@ -120,6 +120,10 @@ do racha: cabeçalho, *Resumo do racha* | *Destaques do racha ›* (o resumo, co
 tempo (aberta; gol é botão) · Trechos · Efeito no nível · *Corrigir gols, escalação e trocas* ·
 **Manter · Anular · Apagar**. Sem botões de resultado: o placar define (D-198).
 
+**Ver partida** (folha, qualquer membro — D-233) — a mesma folha, só leitura: placar · contexto · os dois
+times · Linha do tempo (gol não é botão) · Trechos. Sem Efeito no nível (é Elo cru) e sem botão de
+correção. Na linha da partida, o membro vê *⚑ Contestar · Ver partida*; o admin, *⚑ Contestar · Revisar*.
+
 **Corrigir partida** (folha, rascunho) — placar · "venceu X · mexa à vontade" · linha do relógio
 (*Começou às 11:03 · durou 0'06 ›*) · mudanças para salvar (quando há) · Começaram A / B (chips,
 *+ pôr alguém*) · Gols e trocas (uma linha por evento, gol com

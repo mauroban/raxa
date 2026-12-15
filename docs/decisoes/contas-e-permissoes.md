@@ -299,3 +299,29 @@ banco; o perfil que ele criar já nasce Lançador, D-216).
 **Onde:** `accSheet`, `accVincula`, `accApprove`, `accLink` em `index.html` · `scripts/sync.py`
 (passo "o admin vê o pedido e aprova") · `scripts/visual.py` (tela 29) ·
 [Contas §3](../produto/contas-e-permissoes.md).
+
+<a id="d-233"></a>
+### D-233 · Ver a partida inteira é de todo membro; Revisar continua do admin
+**14/12/2026.** Na aba Jogos, quem não é admin ganha **Ver partida** ao lado de ⚑ Contestar: a mesma
+folha da revisão (placar, quem jogou de cada lado com minutos e gols, linha do tempo, trechos), só
+leitura. Sai o **Efeito no nível** (Δ e "antes → depois" em Elo cru) e todo botão de correção; gol
+da linha do tempo não é botão. O admin continua com **Revisar**, igual.
+**Por quê:** a D-22 fechou *revisar* para o admin e a D-58 pôs a partida inteira dentro do Revisar —
+juntas, esconderam de todo membro o detalhe da partida, que é fato e é o que se discute depois do
+jogo. Um membro reclamou. Quem contesta precisa ver o que está contestando.
+**Descartado:** abrir o Revisar para todos escondendo botões (a folha do admin muda sozinha de
+sentido); mostrar o efeito no nível em patente (repete o que a ficha e o "subiu/caiu" já dizem).
+**Onde:** `mrow`, `A.verPartida`, `A.revSec`, `revDetalhe` em `index.html` · smoke "ver partida" ·
+[Contestação e correção](../produto/contestacao-e-correcao.md) · [Interface](../produto/interface.md).
+
+<a id="d-234"></a>
+### D-234 · Dar papel a perfil sem conta avisa que só vale depois de vincular
+**14/12/2026.** O papel mora no perfil, mas quem vale é a conta vinculada a ele (`meuPapel`). Num
+perfil que ninguém assumiu, escolher Admin/Moderador/Lançador grava e mostra no toque: "Ninguém
+assumiu este perfil: o papel só vale depois de vincular a conta da pessoa".
+**Por quê:** "pus fulano de admin e ele não consegue revisar" — o caminho mais fácil para isso é dar
+o papel ao perfil sem dono, e o app não dizia nada. O aviso fica no gesto, não parado na tela.
+**Descartado:** esconder a permissão em perfil sem conta (dar o papel antes de a pessoa entrar é
+útil); texto fixo na ficha.
+**Onde:** `A.pdSave` em `index.html` · smoke "dar Admin a um perfil sem conta" ·
+[Contas e permissões](../produto/contas-e-permissoes.md).

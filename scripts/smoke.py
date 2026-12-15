@@ -64,7 +64,7 @@ step('toda acao tem classificacao de papel',()=>{
      (ngOk, voidMatch, escSalvar, pdSave, acc*...), ou (c) sao de conta.
      Acao nova cai aqui ate alguem classifica-la de proposito. */
   const LIVRES=new Set(['home','openLiga','tab','closeSheet','newLiga','novaSheet','novaOpt','pickPat','togGk','statsPapel',
-    'contest','review','revSec','editEsc','escPick','escGk','escDel','escSwap','escAdd','escAddDo','evPick','evSet','evDel',
+    'contest','review','verPartida','revSec','editEsc','escPick','escGk','escDel','escSwap','escAdd','escAddDo','evPick','evSet','evDel',
     'novaTroca','ntSet','ntOk','escSalvar','escDescartar','golPick','novoGol','ngSet','ngOk','ngDel','quando','qdSet','qdOk','voidMatch',
     'clearDisputes','delMatch','pSheet','pdGk','pdRole','pdOwner','pdCancel','pdSave','rankRole',
     'mergeSheet','mergePick','mergeDo','unmerge','opSet','estSet','opDel','opSheet','opRole','opNav','opIr',
@@ -2639,6 +2639,33 @@ step('convidado sem conta abre em criar, mas consegue ir para entrar',()=>{
   renderAuth('Senha errada.');
   if(!/class="on" data-a="authMode" data-v="entrar"/.test(els['#app'].innerHTML))throw new Error('erro de login devolveu para criar');
   delete store[CONVITE_KEY];authAberto=false;authMode='entrar';
+});
+
+console.log('\n[smoke] ver partida: todo membro le, so o admin edita (D-233, D-234)');
+step('membro ve a partida inteira sem botao de corrigir nem Elo; admin continua com Revisar',()=>{
+  const l=S.ligas.find(x=>x.matches.some(m=>(m.events||[]).length));if(!l)throw new Error('nenhuma liga com partida gravada');
+  S.active=l.id;S.me.name='tester';l.players.forEach(p=>{if(p.owner==='tester')p.owner=null});
+  l.players[0].owner='tester';l.players[0].role='jogador';
+  l.players[1].owner='outro';l.players[1].role='admin';
+  if(souAdmin(l))throw new Error('o tester devia ser jogador');
+  const m=l.matches.find(x=>(x.events||[]).length)||l.matches[0];if(!m)throw new Error('a liga de exemplo devia ter partidas');
+  const linha=mrow(l,m,false,euId(l));
+  if(!linha.includes('data-a="verPartida"')||linha.includes('data-a="review"'))throw new Error('membro devia ver "Ver partida", nao "Revisar"');
+  A.verPartida({dataset:{id:m.id}});let h=els['#sheet'].innerHTML;
+  if(!h.includes('Linha do tempo')||!h.includes('Trechos'))throw new Error('o membro devia ver o detalhe da partida');
+  if(h.includes('Efeito no nível')||/data-a="(editEsc|voidMatch|delMatch|clearDisputes|golPick)"/.test(h))throw new Error('o membro nao pode ver Elo nem botao de correcao');
+  A.revSec({dataset:{id:m.id,k:'trechos'}});h=els['#sheet'].innerHTML;
+  if(!h.includes('Linha do tempo'))throw new Error('abrir uma secao fechou a partida do membro');
+  l.players[0].role='admin';
+  if(!mrow(l,m,false,euId(l)).includes('data-a="review"'))throw new Error('admin devia ver Revisar');
+  A.review({dataset:{id:m.id}});if(!els['#sheet'].innerHTML.includes('Efeito no nível'))throw new Error('admin devia ver o efeito no nivel');
+});
+step('dar Admin a um perfil sem conta avisa que so vale depois de vincular',()=>{
+  const l=L(),p=l.players.find(x=>!x.owner);
+  P(l,euId(l)).role='admin';
+  A.pSheet({dataset:{id:p.id}});A.pdRole({dataset:{r:'admin'}});
+  if(P(l,p.id).role!=='admin')throw new Error('o papel devia ficar gravado');
+  if(!/só vale depois de vincular/.test((els['#toast'].textContent||'')+(els['#toast'].innerHTML||'')))throw new Error('faltou o aviso de perfil sem conta: '+els['#toast'].textContent);
 });
 
 console.log('\n[smoke] dados antigos no localStorage');

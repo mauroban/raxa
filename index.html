@@ -5121,7 +5121,8 @@ function mrow(liga,m,compact,eu){
       ${!compact&&(m.moves||[]).length?' · '+m.moves.length+' mudança(s) de nível':''}</div>
     ${compact?'':`<div class="row" style="gap:6px;margin-top:7px">
       <button class="btn sm ghost" data-a="contest" data-id="${m.id}">⚑ Contestar</button>
-      ${souAdmin(liga)?`<button class="btn sm ghost" data-a="review" data-id="${m.id}">Revisar</button>`:''}</div>`}
+      ${souAdmin(liga)?`<button class="btn sm ghost" data-a="review" data-id="${m.id}">Revisar</button>`
+        :`<button class="btn sm ghost" data-a="verPartida" data-id="${m.id}">Ver partida</button>`}</div>`}
   </div>`;
 }
 /* ---------- ficha completa de uma partida encerrada ----------
@@ -5263,7 +5264,9 @@ function revNivel(liga,m){
   }).join('');
 }
 /* A revisão inteira: ficha, quem jogou, linha do tempo, trechos e nível. As
-   seções longas abrem sob demanda para o admin não rolar tela à toa.        */
+   seções longas abrem sob demanda para o admin não rolar tela à toa. O membro
+   vê o mesmo, só leitura, pelo "Ver partida" (D-233) — menos o nível, que
+   mostra o Elo cru.                                                         */
 function revDetalhe(liga,m){
   const sts=matchStints(liga,m),cont=sts.filter(st=>st.counted);
   const durTot=sts.reduce((a,st)=>a+(st.dur||0),0);
@@ -5290,7 +5293,7 @@ function revDetalhe(liga,m){
     <div class="esc2 rev">${bloco(0)}${bloco(1)}</div>
     ${sec('tempo','Linha do tempo',pl((m.events||[]).length,'evento'),revTempo(liga,m,souAdmin(liga)),ab.tempo!==false)}
     ${sec('trechos','Trechos',cont.length+' de '+sts.length+' contam',revTrechos(liga,m),!!ab.trechos)}
-    ${sec('nivel','Efeito no nível',null,revNivel(liga,m),!!ab.nivel)}`;
+    ${souAdmin(liga)?sec('nivel','Efeito no nível',null,revNivel(liga,m),!!ab.nivel):''}`;
 }
 /* Tela de correção: quem começou (com o goleiro) e as trocas que aconteceram.
    Tudo o que se mexe aqui é RASCUNHO — a partida real só muda no Salvar, e é
@@ -6863,12 +6866,18 @@ const A={
         <button class="btn sm danger sp" data-a="delMatch" data-id="${m.id}">Apagar</button>
       </div>`);
   },
+  /* a partida inteira, só leitura, para qualquer membro (D-233): o mesmo
+     detalhe da revisão, sem Corrigir/Manter/Anular/Apagar e sem o Δ de Elo */
+  verPartida(el){
+    const l=L(),m=l.matches.find(x=>x.id===el.dataset.id);if(!m)return;
+    openSheet(`<h2>Partida</h2>${revDetalhe(l,m)}`);
+  },
   /* abre/fecha uma seção da revisão e volta para a mesma revisão */
   revSec(el){
     S.ui.revAb=Object.assign({},S.ui.revAb);
     const k=el.dataset.k,ab=S.ui.revAb;
     ab[k]=k==='tempo'?(ab[k]===false):!ab[k];
-    A.review({dataset:{id:el.dataset.id}});
+    (souAdmin(L())?A.review:A.verPartida)({dataset:{id:el.dataset.id}});
   },
   /* ----- corrigir escalação e trocas -----
      Tudo aqui mexe no RASCUNHO (ESC.m, uma cópia da partida). O Salvar é que
@@ -7661,6 +7670,9 @@ const A={
     const papelAntes=p.role||'jogador';
     if(d.role!==papelAntes){logAdd(l,'role',{pid:p.id,from:p.role,to:d.role});p.role=d.role}
     let msg='Salvo';
+    /* o papel vale para a CONTA vinculada ao perfil (meuPapel): num perfil que
+       ninguém assumiu, "Admin" fica guardado mas ninguém vira admin (D-234) */
+    if(d.role!==papelAntes&&d.role!=='jogador'&&!d.owner)msg='Ninguém assumiu este perfil: o papel só vale depois de vincular a conta da pessoa';
     if(d.owner!==(p.owner||null)){
       if(d.owner){
         if(vinculaConta(l,p,d.owner))msg=d.owner===S.me.name?'Perfil vinculado — você é o admin da liga':'Perfil vinculado — '+p.name+' é admin';
