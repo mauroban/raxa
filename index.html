@@ -2727,11 +2727,13 @@ function listasRk(J,PA,minL,minR,liga){
     golsGk:base.filter(x=>x.golsGk&&x.minGk>=MIN_RITMO).sort((a,b)=>b.golsGk/b.minGk-a.golsGk/a.minGk||dp(a,b)),   // gol feito do gol, por hora no gol (D-110)
     min:todos.filter(x=>x.min>0).sort((a,b)=>b.min-a.min||dp(a,b)),                     // tempo em quadra total: é volume, como a presença (D-148)
     ritmo:base.filter(x=>minL(x)>=MIN_RITMO&&x.gols).sort((a,b)=>b.gols/minL(b)-a.gols/minL(a)||dp(a,b)),
-    seq:base.filter(x=>x.best>=3).sort((a,b)=>b.best-a.best||dp(a,b)||b.v-a.v),
-    seqD:base.filter(x=>x.bestD>=3).sort((a,b)=>b.bestD-a.bestD||dp(a,b)||b.d-a.d),   // pior sequência (D-202)
+    /* recordes absolutos (sequências, seca) não têm piso de rachas (D-238): é
+       contagem, não taxa — quem foi pouco tem menos chance de emendar, não mais */
+    seq:todos.filter(x=>x.best>=3).sort((a,b)=>b.best-a.best||dp(a,b)||b.v-a.v),
+    seqD:todos.filter(x=>x.bestD>=3).sort((a,b)=>b.bestD-a.bestD||dp(a,b)||b.d-a.d),   // pior sequência (D-202)
     /* maior seca (D-225): cada seca de 100+ min é uma linha — as encerradas e a
        aberta —, a mesma pessoa pode aparecer mais de uma vez; ordem pelo minuto mostrado */
-    seca:[].concat(...base.map(x=>(x.secas||[]).map(s=>Object.assign({pid:x.pid,agora:false,x},s))
+    seca:[].concat(...todos.map(x=>(x.secas||[]).map(s=>Object.assign({pid:x.pid,agora:false,x},s))
         .concat((x.seca||0)>=SECA_MIN?[{pid:x.pid,ms:x.seca,ini:x.secaIni,fim:null,ult:x.secaUlt,n:Object.keys(x.secaRs||{}).length,agora:x.secaAgora,x}]:[])))
       .sort((a,b)=>Math.round(b.ms/60000)-Math.round(a.ms/60000)||b.agora-a.agora||dp(a.x,b.x)),
     gk:base.filter(x=>x.minGk>=MIN_RITMO).sort((a,b)=>a.sofridos/a.minGk-b.sofridos/b.minGk||dp(a,b)||b.minGk-a.minGk),
@@ -5146,7 +5148,7 @@ ${cardDest}${cardGrupos}${cardNiveis}${cardJuntos}  <div class="card">
         ritmo:rkSec('ritmo','zap','var(--white)','Gols por hora',`de linha · ${minTxt} · 1 h`,rkRitmo,x=>x.gols/minL(x),x=>porHora(x.gols,minL(x)),x=>x.gols+' gols em '+fmtMin(minL(x))+' de linha',semPiso+', 1 h de linha e gol marcado ainda.'),
         /* maior seca (D-225): cada seca de 100+ min de linha sem gol, as que já
            acabaram e as abertas; a que segue até hoje leva "agora" em vermelho */
-        seca:rkSec('seca','sun','var(--bad)','Maior seca',`minutos de linha seguidos sem gol · cada seca de ${MINS(SECA_MIN)} min ou mais · ${minTxt}`,rkSeca,x=>MINS(x.ms),x=>MINS(x.ms)+' min',
+        seca:rkSec('seca','sun','var(--bad)','Maior seca',`minutos de linha seguidos sem gol · cada seca de ${MINS(SECA_MIN)} min ou mais`,rkSeca,x=>MINS(x.ms),x=>MINS(x.ms)+' min',
           null,`Ninguém passou ${MINS(SECA_MIN)} min de linha sem gol.`,
           /* embaixo do nome, apagado: de quando a quando e em quantos rachas */
           x=>{const d=ts=>new Date(ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
@@ -5154,8 +5156,8 @@ ${cardDest}${cardGrupos}${cardNiveis}${cardJuntos}  <div class="card">
             return esc(nameOf(liga,x.pid))+(x.agora?'<small class="agora">agora</small>':'')+`<small class="per">${per} · ${pl(x.n,'racha')}</small>`}),
         gk:rkSec('gk','shield','var(--cyan)','Menos vazado',`sofridos por hora · ${minTxt} · 1 h no gol`,rkGk,x=>1/(1+x.sofridos/x.minGk),x=>porHora(x.sofridos,x.minGk),x=>fmtMin(x.minGk)+' no gol',semPiso+' e 1 h no gol ainda.'),
         golsgk:rkGolsGk.length?rkSec('golsgk','shield','var(--gold)','Gols de goleiro por hora',`feitos de dentro do gol · ${minTxt} · 1 h no gol`,rkGolsGk,x=>x.golsGk/x.minGk,x=>porHora(x.golsGk,x.minGk),x=>pl(x.golsGk,'gol')+' em '+fmtMin(x.minGk)+' no gol'):'',
-        seq:rkSec('seq','flame','var(--coral)','Maior sequência',`3 ou mais · ${minTxt}`,rkSeq,x=>x.best,x=>x.best+'V seguidas',x=>x.seq>=2?'em sequência agora: '+x.seq+'V':null,'Ninguém emendou 3 ainda.'),
-        seqd:rkSec('seqd','down','var(--bad)','Pior sequência',`3 ou mais derrotas · ${minTxt}`,rkSeqD,x=>x.bestD,x=>x.bestD+'D seguidas',x=>x.seqD>=2?'em sequência agora: '+x.seqD+'D':null,'Ninguém emendou 3 derrotas.'),
+        seq:rkSec('seq','flame','var(--coral)','Maior sequência','3 ou mais vitórias',rkSeq,x=>x.best,x=>x.best+'V seguidas',x=>x.seq>=2?'em sequência agora: '+x.seq+'V':null,'Ninguém emendou 3 ainda.'),
+        seqd:rkSec('seqd','down','var(--bad)','Pior sequência','3 ou mais derrotas',rkSeqD,x=>x.bestD,x=>x.bestD+'D seguidas',x=>x.seqD>=2?'em sequência agora: '+x.seqD+'D':null,'Ninguém emendou 3 derrotas.'),
         pct:rkSec('pct','up','var(--ok)','Maior aproveitamento',`pontos (V=3, E=1) · ${minTxt}`,rkPct,x=>aprDe(x.v,x.e,x.jogos),x=>aprDe(x.v,x.e,x.jogos)+'%',x=>vedTxt(x),semPiso+' ainda.'),
         /* o mesmo critério do racha e dos destaques do mês (D-13), em todo período (D-143), por partida (D-145): pontos % de vitória além do que o confronto indicava; nasce do nível, some com as patentes fechadas */
         over:vePat(liga)?rkSec('over','crown','var(--gold)','Rendeu acima do esperado',`% de vitória real − esperada, por partida · ${minTxt}`,rkOver,overPct,x=>taxaFmt(overPct(x),0,'%'),x=>vedTxt(x)+' · saldo '+(x.over>0?'+':'')+x.over.toFixed(1).replace('.',','),semPiso+' ainda.'):'',

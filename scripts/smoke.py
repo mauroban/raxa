@@ -1128,6 +1128,10 @@ step('sequencia: empate zera as vitorias seguidas; derrotas seguidas contam a pa
     /* ranking Pior sequencia nos gerais do racha */
     const st=statsLiga(l,'sempre'),rk=listasRk(st.J,st.PA,()=>0,1,l).seqD;
     if(!rk.length||rk[0].pid!==eu&&!rk.some(x=>x.pid===eu&&x.bestD===3))throw new Error('a lista da pior sequencia nao tem a pessoa com 3D');
+    /* recorde absoluto nao tem piso de rachas (D-238): com o piso la em cima, a pessoa continua nas sequencias */
+    {const R=listasRk(st.J,st.PA,()=>0,9999,l);
+     if(!R.seqD.some(x=>x.pid===eu)||!R.seq.some(x=>x.pid===eu))throw new Error('sequencias nao podem ter piso de rachas');
+     if(R.pct.some(x=>x.pid===eu))throw new Error('taxa (aproveitamento) continua com piso');}
     S.ui.tab='stats';S.ui.statsTab='racha';S.ui.statsPer='sempre';render();
     const hr=els['#app'].innerHTML;S.ui=JSON.parse(ui0);
     if(!/Pior sequência/.test(hr))throw new Error('os gerais do racha nao tem o ranking Pior sequencia');

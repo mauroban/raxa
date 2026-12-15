@@ -985,3 +985,16 @@ calendário (o racha é a unidade que todo mundo entende).
 **Onde:** `secaPartida` (`secaIni`, `secaUlt`, `secaRs`; `ini`/`n` em cada seca encerrada),
 `listasRk.seca`, `SECS.seca` e `.rk3 .nm small.per` em `index.html` · `scripts/test.py` (seção 21) ·
 [Stats](../produto/stats.md) · [Interface](../produto/interface.md).
+
+<a id="d-238"></a>
+### D-238 · Recordes absolutos sem piso de rachas
+**14/12/2026.** **Maior sequência**, **Pior sequência** e **Maior seca** deixam de exigir metade dos
+rachas do período (D-145): entra todo mundo que fez o recorde. A dica do título perde o "mín. N de M
+rachas". As taxas (aproveitamento, por hora, acima do esperado, menos vazado) continuam com o piso.
+**Por quê:** o piso existe porque taxa com pouca amostra é ruído (3 jogos e 100%). Recorde é
+contagem: quem foi a poucos rachas tem **menos** chance de emendar 6 vitórias ou 300 min sem gol,
+não mais. Com o piso, a maior seca ou sequência do mês podia sumir só porque a pessoa faltou a um
+racha — o recorde aconteceu.
+**Descartado:** piso menor (1 racha) — qualquer piso esconde um recorde de verdade sem proteger de nada.
+**Onde:** `listasRk` (`seq`, `seqD`, `seca` sobre `todos`) e as dicas em `SECS` (`index.html`) ·
+`scripts/smoke.py` (sequência) · [Stats §3 e §4](../produto/stats.md).
